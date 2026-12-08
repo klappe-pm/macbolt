@@ -1,0 +1,442 @@
+[
+  {
+    "title": "AI Agents",
+    "children": [
+      {
+        "title": "Start Claude Code here",
+        "command": "claude"
+      },
+      {
+        "title": "Start Codex here",
+        "command": "codex"
+      },
+      {
+        "title": "Start Cursor's agent here",
+        "command": "cursor-agent"
+      },
+      {
+        "title": "-"
+      },
+      {
+        "title": "Show Claude Code settings folder",
+        "command": "open ~/.claude"
+      },
+      {
+        "title": "Show Codex settings folder",
+        "command": "open ~/.codex"
+      },
+      {
+        "title": "Show Cursor settings folder",
+        "command": "open ~/.cursor"
+      },
+      {
+        "title": "List dot files in the home folder, most recent first",
+        "command": "ls -lAdt ~/.[^.]*",
+        "report": true
+      }
+    ]
+  },
+  {
+    "title": "Local Dev",
+    "children": [
+      {
+        "title": "Install dependencies (npm, pnpm, yarn or bun)",
+        "command": "if [ -f pnpm-lock.yaml ]; then pnpm install; elif [ -f yarn.lock ]; then yarn install; elif [ -f bun.lockb ] || [ -f bun.lock ]; then bun install; else npm install; fi"
+      },
+      {
+        "title": "Show what is listening on a port",
+        "command": "lsof -nP -iTCP -sTCP:LISTEN",
+        "report": true
+      },
+      {
+        "title": "Find what is using a port",
+        "command": "lsof -nP -iTCP:<port> -sTCP:LISTEN"
+      },
+      {
+        "title": "List running Docker containers",
+        "command": "docker ps",
+        "report": true
+      },
+      {
+        "title": "Start Docker Compose services",
+        "command": "docker compose up -d"
+      },
+      {
+        "title": "Stop Docker Compose services",
+        "command": "docker compose down"
+      },
+      {
+        "title": "Follow Docker Compose logs",
+        "command": "docker compose logs -f"
+      },
+      {
+        "title": "Create a Python virtual environment",
+        "command": "python3 -m venv .venv && print 'Run: source .venv/bin/activate'"
+      },
+      {
+        "title": "List your launch agents",
+        "command": "launchctl list | grep -v com.apple",
+        "report": true
+      }
+    ]
+  },
+  {
+    "title": "Status & Inspect",
+    "children": [
+      {
+        "title": "Status (short)",
+        "command": "git status -sb"
+      },
+      {
+        "title": "Fetch everything, prune dead remotes",
+        "command": "git fetch --all --prune"
+      },
+      {
+        "title": "Ahead / behind upstream",
+        "command": "git rev-list --left-right --count @{u}...HEAD"
+      },
+      {
+        "title": "Commits waiting to push",
+        "command": "git log @{u}..HEAD --oneline"
+      },
+      {
+        "title": "Commits waiting to pull (fetch first)",
+        "command": "git log HEAD..@{u} --oneline"
+      },
+      {
+        "title": "-"
+      },
+      {
+        "title": "Diff unstaged",
+        "command": "git diff"
+      },
+      {
+        "title": "Diff staged",
+        "command": "git diff --staged"
+      },
+      {
+        "title": "Log graph (last 20)",
+        "command": "git log --oneline --graph --decorate -20"
+      },
+      {
+        "title": "Branches with tracking info",
+        "command": "git branch -vv"
+      },
+      {
+        "title": "Show remotes",
+        "command": "git remote -v"
+      }
+    ]
+  },
+  {
+    "title": "Pull",
+    "children": [
+      {
+        "title": "Fetch origin",
+        "command": "git fetch origin"
+      },
+      {
+        "title": "Pull",
+        "command": "git pull"
+      },
+      {
+        "title": "Pull, fast-forward only",
+        "command": "git pull --ff-only"
+      },
+      {
+        "title": "Pull with rebase",
+        "command": "git pull --rebase"
+      },
+      {
+        "title": "Pull with rebase, autostash local changes",
+        "command": "git pull --rebase --autostash"
+      },
+      {
+        "title": "-"
+      },
+      {
+        "title": "Merge latest origin/main into current branch",
+        "command": "git fetch origin && git merge origin/main"
+      },
+      {
+        "title": "Update local main without switching",
+        "command": "git fetch origin main:main"
+      },
+      {
+        "title": "Check out a remote branch locally",
+        "command": "git switch --track origin/<branch>"
+      },
+      {
+        "title": "-"
+      },
+      {
+        "title": "⚠︎ Make local match remote (discards local work)",
+        "command": "git fetch origin && git reset --hard @{u}"
+      }
+    ]
+  },
+  {
+    "title": "Commit",
+    "children": [
+      {
+        "title": "Stage everything",
+        "command": "git add -A"
+      },
+      {
+        "title": "Stage interactively",
+        "command": "git add -p"
+      },
+      {
+        "title": "Commit",
+        "command": "git commit -m \"<message>\""
+      },
+      {
+        "title": "Stage everything and commit",
+        "command": "git add -A && git commit -m \"<message>\""
+      },
+      {
+        "title": "-"
+      },
+      {
+        "title": "Amend last commit, keep message",
+        "command": "git commit --amend --no-edit"
+      },
+      {
+        "title": "Amend last commit message",
+        "command": "git commit --amend -m \"<message>\""
+      },
+      {
+        "title": "Unstage everything",
+        "command": "git restore --staged ."
+      },
+      {
+        "title": "Undo last commit, keep changes",
+        "command": "git reset --soft HEAD~1"
+      }
+    ]
+  },
+  {
+    "title": "Push",
+    "children": [
+      {
+        "title": "Push",
+        "command": "git push"
+      },
+      {
+        "title": "First push of this branch (set upstream)",
+        "command": "git push -u origin \"$(git branch --show-current)\""
+      },
+      {
+        "title": "Stage, commit, push",
+        "command": "git add -A && git commit -m \"<message>\" && git push"
+      },
+      {
+        "title": "-"
+      },
+      {
+        "title": "Push tags",
+        "command": "git push --tags"
+      },
+      {
+        "title": "Push all branches",
+        "command": "git push --all origin"
+      },
+      {
+        "title": "-"
+      },
+      {
+        "title": "⚠︎ Force push (safe variant)",
+        "command": "git push --force-with-lease"
+      },
+      {
+        "title": "⚠︎ Delete remote branch",
+        "command": "git push origin --delete <branch>"
+      }
+    ]
+  },
+  {
+    "title": "Branch",
+    "children": [
+      {
+        "title": "New branch",
+        "command": "git switch -c <branch>"
+      },
+      {
+        "title": "Switch branch",
+        "command": "git switch <branch>"
+      },
+      {
+        "title": "Switch to previous branch",
+        "command": "git switch -"
+      },
+      {
+        "title": "List all branches",
+        "command": "git branch -a"
+      },
+      {
+        "title": "Rename current branch",
+        "command": "git branch -m <new-name>"
+      }
+    ]
+  },
+  {
+    "title": "Merge & Rebase",
+    "children": [
+      {
+        "title": "Merge branch into current",
+        "command": "git merge <branch>"
+      },
+      {
+        "title": "Merge with a merge commit",
+        "command": "git merge --no-ff <branch>"
+      },
+      {
+        "title": "Squash-merge branch",
+        "command": "git merge --squash <branch>"
+      },
+      {
+        "title": "Abort merge",
+        "command": "git merge --abort"
+      },
+      {
+        "title": "-"
+      },
+      {
+        "title": "Rebase onto latest origin/main",
+        "command": "git fetch origin && git rebase origin/main"
+      },
+      {
+        "title": "Interactive rebase",
+        "command": "git rebase -i HEAD~<n>"
+      },
+      {
+        "title": "Continue rebase",
+        "command": "git rebase --continue"
+      },
+      {
+        "title": "Abort rebase",
+        "command": "git rebase --abort"
+      },
+      {
+        "title": "-"
+      },
+      {
+        "title": "List conflicted files",
+        "command": "git diff --name-only --diff-filter=U"
+      },
+      {
+        "title": "Resolve file with our version",
+        "command": "git checkout --ours <file> && git add <file>"
+      },
+      {
+        "title": "Resolve file with their version",
+        "command": "git checkout --theirs <file> && git add <file>"
+      },
+      {
+        "title": "Cherry-pick a commit",
+        "command": "git cherry-pick <sha>"
+      }
+    ]
+  },
+  {
+    "title": "Stash",
+    "children": [
+      {
+        "title": "Stash everything, including untracked",
+        "command": "git stash push -u -m \"<message>\""
+      },
+      {
+        "title": "List stashes",
+        "command": "git stash list"
+      },
+      {
+        "title": "Pop latest stash",
+        "command": "git stash pop"
+      },
+      {
+        "title": "Apply latest stash, keep it",
+        "command": "git stash apply"
+      },
+      {
+        "title": "⚠︎ Drop latest stash",
+        "command": "git stash drop"
+      }
+    ]
+  },
+  {
+    "title": "Clean Up",
+    "children": [
+      {
+        "title": "Prune stale remote-tracking branches",
+        "command": "git fetch --prune"
+      },
+      {
+        "title": "Delete a local branch",
+        "command": "git branch -d <branch>"
+      },
+      {
+        "title": "Delete local branches already merged into main",
+        "command": "git branch --merged main | grep -vE '^\\*|^[[:space:]]*(main|master|develop)$' | xargs -n 1 git branch -d"
+      },
+      {
+        "title": "⚠︎ Delete local branches whose remote is gone",
+        "command": "git fetch -p && git for-each-ref --format '%(refname:short) %(upstream:track)' refs/heads | awk '$2 == \"[gone]\" {print $1}' | xargs -n 1 git branch -D"
+      },
+      {
+        "title": "-"
+      },
+      {
+        "title": "Preview untracked files to remove",
+        "command": "git clean -nd"
+      },
+      {
+        "title": "⚠︎ Remove untracked files and folders",
+        "command": "git clean -fd"
+      },
+      {
+        "title": "⚠︎ Discard unstaged changes",
+        "command": "git restore ."
+      },
+      {
+        "title": "⚠︎ Discard all uncommitted changes",
+        "command": "git reset --hard HEAD"
+      },
+      {
+        "title": "-"
+      },
+      {
+        "title": "Compact the repo",
+        "command": "git gc --prune=now"
+      }
+    ]
+  },
+  {
+    "title": "Remote Setup",
+    "children": [
+      {
+        "title": "Clone",
+        "command": "git clone git@github.com:<owner>/<repo>.git"
+      },
+      {
+        "title": "Add origin",
+        "command": "git remote add origin git@github.com:<owner>/<repo>.git"
+      },
+      {
+        "title": "Change origin URL",
+        "command": "git remote set-url origin git@github.com:<owner>/<repo>.git"
+      },
+      {
+        "title": "Init and first commit",
+        "command": "git init -b main && git add -A && git commit -m \"Initial commit\""
+      },
+      {
+        "title": "Create GitHub repo from this folder and push (gh)",
+        "command": "gh repo create --source=. --private --push"
+      },
+      {
+        "title": "Check GitHub CLI login",
+        "command": "gh auth status"
+      }
+    ]
+  }
+]

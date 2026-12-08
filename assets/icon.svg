@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFE266"/>
+      <stop offset="1" stop-color="#FFC51F"/>
+    </linearGradient>
+    <linearGradient id="steel" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#6E7783"/>
+      <stop offset="0.22" stop-color="#C9CFD7"/>
+      <stop offset="0.42" stop-color="#EEF1F4"/>
+      <stop offset="0.7" stop-color="#9AA3AE"/>
+      <stop offset="1" stop-color="#5E6773"/>
+    </linearGradient>
+    <linearGradient id="faceL" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#7C8591"/><stop offset="1" stop-color="#A7AFB9"/>
+    </linearGradient>
+    <linearGradient id="faceC" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#DCE1E7"/><stop offset="0.5" stop-color="#F3F5F7"/><stop offset="1" stop-color="#C4CAD2"/>
+    </linearGradient>
+    <linearGradient id="faceR" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#99A1AC"/><stop offset="1" stop-color="#626B77"/>
+    </linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="18"/>
+      <feOffset dx="10" dy="22" result="b"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.32"/></feComponentTransfer>
+      <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#tile)"/>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="none" stroke="#E5A800" stroke-opacity="0.35" stroke-width="4"/>
+  <g filter="url(#shadow)" transform="translate(512 512) scale(1.1) rotate(-45) translate(-512 -512)">
+    <!-- shank -->
+    <path d="M437 352 H587 V832 L560 872 H464 L437 832 Z" fill="url(#steel)" stroke="#4E5763" stroke-width="6" stroke-linejoin="round"/>
+    <!-- threads -->
+    <g stroke-linecap="round">
+      <g stroke="#56606C" stroke-width="9">
+        <path d="M440 420 L584 446"/><path d="M440 460 L584 486"/><path d="M440 500 L584 526"/>
+        <path d="M440 540 L584 566"/><path d="M440 580 L584 606"/><path d="M440 620 L584 646"/>
+        <path d="M440 660 L584 686"/><path d="M440 700 L584 726"/><path d="M440 740 L584 766"/>
+        <path d="M440 780 L584 806"/><path d="M444 820 L580 845"/>
+      </g>
+      <g stroke="#FFFFFF" stroke-opacity="0.75" stroke-width="5">
+        <path d="M446 434 L578 458"/><path d="M446 474 L578 498"/><path d="M446 514 L578 538"/>
+        <path d="M446 554 L578 578"/><path d="M446 594 L578 618"/><path d="M446 634 L578 658"/>
+        <path d="M446 674 L578 698"/><path d="M446 714 L578 738"/><path d="M446 754 L578 778"/>
+        <path d="M446 794 L578 818"/>
+      </g>
+    </g>
+    <!-- washer -->
+    <rect x="352" y="318" width="320" height="40" rx="10" fill="url(#steel)" stroke="#4E5763" stroke-width="6"/>
+    <!-- hex head, side view: three faces -->
+    <path d="M372 186 Q372 160 398 160 H432 V318 H372 Z" fill="url(#faceL)"/>
+    <rect x="432" y="160" width="160" height="158" fill="url(#faceC)"/>
+    <path d="M592 160 H626 Q652 160 652 186 V318 H592 Z" fill="url(#faceR)"/>
+    <path d="M372 186 Q372 160 398 160 H626 Q652 160 652 186 V318 H372 Z" fill="none" stroke="#4E5763" stroke-width="6" stroke-linejoin="round"/>
+    <path d="M432 166 V312 M592 166 V312" stroke="#5E6773" stroke-width="4"/>
+    <path d="M384 178 H640" stroke="#FFFFFF" stroke-opacity="0.6" stroke-width="5" stroke-linecap="round"/>
+  </g>
+</svg>

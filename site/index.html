@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MacBolt: everything you build with, one click from the Dock</title>
+<meta name="description" content="MacBolt is a free, open source Mac app for people building with AI. Your projects, their scripts, dev servers, containers, coding agents, background jobs and workspaces, one click from the Dock.">
+<meta property="og:title" content="MacBolt: everything you build with, one click from the Dock">
+<meta property="og:description" content="Projects, scripts, dev servers, containers, coding agents and background jobs, in one Mac app that lives in your Dock.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://macbolt.dev/">
+<meta property="og:image" content="https://macbolt.dev/assets/screens/home-light.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="/assets/icon.svg">
+<link rel="apple-touch-icon" href="/assets/touch-icon.png">
+<link rel="stylesheet" href="/fonts.css">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+
+<nav class="topbar" aria-label="Site">
+  <div class="wrap">
+    <a class="brand" href="#top"><img src="assets/icon.svg" alt="" width="36" height="36">MacBolt</a>
+    <a class="toplink" href="#what">What It Does</a>
+    <a class="toplink" href="#example">Worked Example</a>
+    <a class="toplink" href="#uses">Use Cases</a>
+    <a class="toplink" href="#install">Install</a>
+    <a class="button small" href="https://github.com/klappe-pm/macbolt">View on GitHub</a>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="speed" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="wrap hero-grid">
+    <div class="pitch">
+      <p class="kicker">Free and open source · macOS 26</p>
+      <h1>Everything you build with, one click from the Dock.</h1>
+      <p class="lede">Building with AI means scripts everywhere: a dev server here, a database in Docker there, an agent in a third terminal. MacBolt keeps track of all of it. Your projects, what each can run, and everything running right now, in one window that opens from the Dock.</p>
+      <div class="install-box">
+        <code id="install-command">curl -fsSL https://macbolt.dev/install.sh | bash</code>
+        <button class="copy" type="button" data-copy="install-command">Copy</button>
+      </div>
+      <p class="actions">
+        <a class="button" href="#install">Install MacBolt</a>
+        <a class="button ghost" href="#example">See a Worked Example</a>
+      </p>
+    </div>
+    <figure class="hero-shot">
+      <img src="assets/screens/home-light.png" width="1100" height="720" alt="MacBolt's Home view: three local servers, two containers, two agents working, four background jobs, and six recent projects, each with an Open Workspace button">
+    </figure>
+  </div>
+</header>
+
+<main>
+
+<section id="what" class="band">
+  <div class="wrap">
+    <p class="kicker">What It Does</p>
+    <h2>Six places. Nothing to remember.</h2>
+    <p class="lede dark">MacBolt is a window with a sidebar. Each section answers one question you would otherwise answer with a terminal and a search engine.</p>
+    <div class="features">
+      <article>
+        <span class="glyph" aria-hidden="true">⌂</span>
+        <h3>Home</h3>
+        <p>What is running and what you touched last. Your six most recent projects, each one click from its workspace.</p>
+      </article>
+      <article>
+        <span class="glyph" aria-hidden="true">▤</span>
+        <h3>Projects</h3>
+        <p>Every git project in your folders, with the scripts it can run: package.json, Makefile, justfile, Procfile, Compose and shell scripts.</p>
+      </article>
+      <article>
+        <span class="glyph" aria-hidden="true">›_</span>
+        <h3>Commands</h3>
+        <p>A library of git and dev commands. Blanks like <code>&lt;branch&gt;</code> are asked for. Anything destructive asks before it runs.</p>
+      </article>
+      <article>
+        <span class="glyph" aria-hidden="true">◉</span>
+        <h3>Running</h3>
+        <p>Dev servers by port and project, containers, coding agents and terminal windows. A warning when a server is open to your network.</p>
+      </article>
+      <article>
+        <span class="glyph" aria-hidden="true">⚙</span>
+        <h3>Background</h3>
+        <p>The launch agents and daemons macOS starts for you: running, waiting or failing. Start and stop your own.</p>
+      </article>
+      <article>
+        <span class="glyph" aria-hidden="true">▦</span>
+        <h3>Workspaces</h3>
+        <p>Open a project with its editor, terminal or agent, dev server and pages, on the Desktop you choose. Set it up once, in the app.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="example" class="band tinted">
+  <div class="wrap">
+    <p class="kicker">Worked Example</p>
+    <h2>One project, start to finish.</h2>
+    <p class="lede dark">You are building a shop front in Next.js with a Postgres database, and you use Claude Code. The project lives in <code>~/Code/storefront</code>. Here is a morning with MacBolt.</p>
+
+    <ol class="walk">
+      <li>
+        <div class="step-text">
+          <span class="num">1</span>
+          <h3>Find it</h3>
+          <p>Click the bolt in the Dock. <strong>storefront</strong> is first under Recent projects, because you worked on it last. Click it.</p>
+          <p class="note">Or type <code>==</code> in any app, if you turned the shortcut on in setup.</p>
+        </div>
+      </li>
+      <li class="with-shot">
+        <div class="step-text">
+          <span class="num">2</span>
+          <h3>Start the database and the dev server</h3>
+          <p>Projects lists what storefront can run. Click <code>up</code> under Docker Compose, then <code>dev</code> under package.json. Each opens in its own terminal tab, already in the project folder.</p>
+          <p>Seconds later, Running now shows <code>:3000 node</code> and both containers. The project gets a green dot.</p>
+        </div>
+        <figure class="shot"><img src="assets/screens/projects-light.png" width="1100" height="720" loading="lazy" alt="The storefront project: buttons for Open Workspace, Terminal, the editor, Web and Agent; Running now with port 3000, Claude Code and two database containers; and its scripts, with dev marked as a dev server"></figure>
+      </li>
+      <li>
+        <div class="step-text">
+          <span class="num">3</span>
+          <h3>Start the agent</h3>
+          <p>Choose <strong>Agent</strong>, then <strong>Start Claude Code</strong>. It opens in the project folder, and MacBolt lists it under Running, Agents, with the folder it is working in.</p>
+        </div>
+      </li>
+      <li class="with-shot">
+        <div class="step-text">
+          <span class="num">4</span>
+          <h3>Make tomorrow one click</h3>
+          <p>In Workspaces, open storefront and choose: <strong>Desktop 2</strong>; the editor and a terminal; <strong>Start Claude Code</strong> in it; also run <code>dev</code>; and the page <code>http://localhost:3000</code>. Save.</p>
+          <p>Tomorrow, <strong>Open Workspace</strong> switches to Desktop 2 and opens all of it, in that order.</p>
+        </div>
+        <figure class="shot"><img src="assets/screens/workspaces-light.png" width="1100" height="720" loading="lazy" alt="Workspaces: a checklist showing Accessibility, four Desktops and the Desktop shortcuts are ready; storefront set to open on Desktop 2 with the editor, a terminal starting Claude Code, the dev script and localhost:3000"></figure>
+      </li>
+      <li>
+        <div class="step-text">
+          <span class="num">5</span>
+          <h3>Commit</h3>
+          <p>Commands, <strong>Stage everything and commit</strong>. MacBolt asks for the message, shows the exact command, and runs it in storefront. What you type is quoted, so a stray <code>$</code> or <code>;</code> stays text.</p>
+        </div>
+      </li>
+      <li class="with-shot">
+        <div class="step-text">
+          <span class="num">6</span>
+          <h3>Wrap up</h3>
+          <p>Running shows everything still going, across every project. The stop button ends the dev server after asking. The orange badge says the Python API on port 8000 can be reached from your Wi-Fi; you meant localhost, so you restart it with <code>--host 127.0.0.1</code>.</p>
+        </div>
+        <figure class="shot"><img src="assets/screens/running-light.png" width="1100" height="720" loading="lazy" alt="Running: three local servers by port and project, one marked open to your network with an explanation; two containers; two agents; three terminal windows"></figure>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section id="uses" class="band">
+  <div class="wrap">
+    <p class="kicker">Use Cases</p>
+    <h2>Built for people who build with AI.</h2>
+    <p class="lede dark">You do not need to know what <code>launchctl</code> or <code>lsof</code> are to see what they would tell you.</p>
+    <div class="uses">
+      <article>
+        <h3>Ten side projects, one memory</h3>
+        <p>Was it <code>npm run dev</code> or <code>make start</code>? Each project lists its own scripts. Click the one you want.</p>
+      </article>
+      <article>
+        <h3>What is on port 3000?</h3>
+        <p>Running names the program, the project it came from and its folder, and stops it for you after asking.</p>
+      </article>
+      <article>
+        <h3>Agents in many folders</h3>
+        <p>See where Claude Code, Codex or Cursor's agent are working right now, and start one in any project from its Agent menu.</p>
+      </article>
+      <article>
+        <h3>The job you forgot</h3>
+        <p>An updater, a database or a model server that starts at login. Background shows it, and shows when it keeps failing.</p>
+      </article>
+      <article>
+        <h3>A Desktop per project</h3>
+        <p>Give each project its own Desktop with the same windows every time. Switching projects becomes switching Desktops.</p>
+      </article>
+      <article>
+        <h3>Git without the flags</h3>
+        <p>Pull, branch, stash, rebase and clean up from a list. Read-only commands save their output as a dated report you can hand to an agent.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="examples" class="band tinted">
+  <div class="wrap split">
+    <div>
+      <p class="kicker">Make It Yours</p>
+      <h2>Add your own commands.</h2>
+      <p class="lede dark">The command library is one JSON file, opened from Settings. Groups hold commands. A blank in angle brackets is asked for. A title starting with ⚠︎ asks before it runs. <code>"report": true</code> saves the output in the project.</p>
+      <p class="lede dark">MacBolt rereads it each time it opens. No restart.</p>
+    </div>
+    <pre class="code" aria-label="Example commands.json"><span class="c">// ~/Library/Application Support/MacBolt/commands.json</span>
+[
+  {
+    <span class="k">"title"</span>: <span class="s">"Deploy"</span>,
+    <span class="k">"children"</span>: [
+      { <span class="k">"title"</span>: <span class="s">"Preview deploy"</span>,
+        <span class="k">"command"</span>: <span class="s">"vercel deploy"</span> },
+      { <span class="k">"title"</span>: <span class="s">"Tag a release"</span>,
+        <span class="k">"command"</span>: <span class="s">"git tag &lt;version&gt; &amp;&amp; git push origin &lt;version&gt;"</span> },
+      { <span class="k">"title"</span>: <span class="s">"⚠︎ Delete a tag everywhere"</span>,
+        <span class="k">"command"</span>: <span class="s">"git tag -d &lt;tag&gt; &amp;&amp; git push origin :refs/tags/&lt;tag&gt;"</span> },
+      { <span class="k">"title"</span>: <span class="s">"Open pull requests"</span>,
+        <span class="k">"command"</span>: <span class="s">"gh pr list"</span>, <span class="k">"report"</span>: true }
+    ]
+  }
+]</pre>
+  </div>
+</section>
+
+<section id="setup" class="band">
+  <div class="wrap split reverse">
+    <figure class="shot small-shot"><img src="assets/screens/setup-2-light.png" width="660" height="540" loading="lazy" alt="Setup, step two of five: three code folders found in the home folder, with the number of projects in each and a checkbox to include it"></figure>
+    <div>
+      <p class="kicker">Setup</p>
+      <h2>Ready in a minute.</h2>
+      <ol class="plain">
+        <li><strong>Folders.</strong> MacBolt finds your code folders and counts the projects in each. Tick the ones you use.</li>
+        <li><strong>Apps.</strong> Your terminal and editor, and the coding agents it found.</li>
+        <li><strong>Shortcut.</strong> Optional: type <code>==</code> anywhere to open MacBolt.</li>
+        <li><strong>Dock.</strong> One click keeps it there.</li>
+      </ol>
+      <p>Run setup again from Settings whenever you like.</p>
+    </div>
+  </div>
+</section>
+
+<section id="install" class="band dark-band">
+  <div class="wrap">
+    <p class="kicker">Install</p>
+    <h2>Built on your Mac, in about a minute.</h2>
+    <div class="install-grid">
+      <div>
+        <h3>The quick way</h3>
+        <p>Downloads the source, builds it, installs MacBolt in Applications and pins it to your Dock. <a href="install.sh">Read the Script</a> first if you like; it is short.</p>
+        <div class="install-box on-dark">
+          <code id="install-2">curl -fsSL https://macbolt.dev/install.sh | bash</code>
+          <button class="copy" type="button" data-copy="install-2">Copy</button>
+        </div>
+        <h3>From the source</h3>
+        <pre class="code on-dark">git clone https://github.com/klappe-pm/macbolt.git
+cd bolt
+./scripts/install.sh</pre>
+        <p class="small">Options: <code>--user</code> installs in ~/Applications, <code>--no-dock</code> skips the Dock, <code>--no-open</code> does not open it. Run it again to update; your settings stay.</p>
+      </div>
+      <div>
+        <h3>You need</h3>
+        <ul class="needs">
+          <li><strong>macOS 26.</strong></li>
+          <li><strong>The Command Line Tools.</strong> <code>xcode-select --install</code>. MacBolt is compiled on your Mac, so macOS never quarantines it.</li>
+          <li><strong>No administrator password.</strong></li>
+          <li><strong>Optional:</strong> Docker Desktop and any coding agents. MacBolt shows them when they are there.</li>
+        </ul>
+        <h3 id="uninstall">Uninstall</h3>
+        <p>Removes the app, its Dock tile, its preferences and the permissions macOS gave it. It asks before deleting your commands and settings.</p>
+        <div class="install-box on-dark">
+          <code id="uninstall-command">curl -fsSL https://macbolt.dev/uninstall.sh | bash</code>
+          <button class="copy" type="button" data-copy="uninstall-command">Copy</button>
+        </div>
+        <p class="small">Add <code>-s -- --all</code> to delete everything without asking, or <code>-s -- --keep-settings</code> to keep your files. <a href="uninstall.sh">Read the Script</a>.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="privacy" class="band">
+  <div class="wrap split">
+    <div>
+      <p class="kicker">Security and Privacy</p>
+      <h2>It stays on your Mac.</h2>
+      <p class="lede dark">MacBolt makes no network requests and collects nothing. It is MIT licensed, so you can read every line.</p>
+      <p><a class="button dark" href="https://github.com/klappe-pm/macbolt/blob/main/SECURITY.md">Read the Security Policy</a></p>
+    </div>
+    <ul class="checks">
+      <li>Commands run in a terminal you can see, printed before they run.</li>
+      <li>What you type into a blank is quoted, so it can never become a second command. The tests prove it with hostile input.</li>
+      <li>Stopping anything asks first. System jobs are shown, never changed.</li>
+      <li>The <code>==</code> shortcut compares each key with <code>=</code> and drops it.</li>
+      <li>Git remotes with a password or token in them are never shown.</li>
+      <li>The uninstaller removes only what carries MacBolt's identifier.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="faq" class="band tinted">
+  <div class="wrap">
+    <p class="kicker">Questions</p>
+    <h2>Good to know.</h2>
+    <div class="faq">
+      <details>
+        <summary>Why build it on my Mac instead of downloading an app?</summary>
+        <p>An app you compile yourself is never quarantined and needs no notarizing, and you can read the source you are running. It takes about a minute with the Command Line Tools.</p>
+      </details>
+      <details>
+        <summary>Does it need the Accessibility permission?</summary>
+        <p>Only for two optional things: the <code>==</code> shortcut, and opening a workspace on a chosen Desktop, which MacBolt does by pressing Control and a number for you. Everything else works without it.</p>
+      </details>
+      <details>
+        <summary>Which terminals, editors and agents does it work with?</summary>
+        <p>Terminal, iTerm, Ghostty, Warp, kitty and WezTerm. VS Code, Cursor, Windsurf, Zed, Sublime Text, Nova, BBEdit and Xcode. Claude Code, Codex and Cursor's agent out of the box, and any other command line agent you add in settings.json.</p>
+      </details>
+      <details>
+        <summary>Will it slow my Mac down?</summary>
+        <p>No. It checks what is running when you open it, at most once a minute, and rescans your projects every 15 minutes. Closed, it does nothing.</p>
+      </details>
+      <details>
+        <summary>Can it run commands without opening a terminal?</summary>
+        <p>No, on purpose. Every command runs in a terminal window where you see it and can stop it.</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap footer-grid">
+    <div class="footer-brand">
+      <a class="brand" href="/#top"><img src="/assets/icon.svg" alt="" width="30" height="30">MacBolt</a>
+      <p>Everything you build with, one click from the Dock. Free, open source and MIT licensed.</p>
+    </div>
+    <nav class="footer-col" aria-label="Product">
+      <h2>Product</h2>
+      <a href="/#what">What It Does</a>
+      <a href="/#example">Worked Example</a>
+      <a href="/#install">Install</a>
+      <a href="/#uninstall">Uninstall</a>
+    </nav>
+    <nav class="footer-col" aria-label="Project">
+      <h2>Project</h2>
+      <a href="https://github.com/klappe-pm/macbolt">Source Code</a>
+      <a href="https://github.com/klappe-pm/macbolt/issues">Report an Issue</a>
+      <a href="https://github.com/klappe-pm/macbolt/blob/main/SECURITY.md">Security Policy</a>
+    </nav>
+    <nav class="footer-col" aria-label="Company">
+      <h2>Contact and Legal</h2>
+      <a href="mailto:hello@macbolt.dev">Say Hello</a>
+      <a href="/privacy">Privacy Policy</a>
+      <a href="/legal">Terms and Legal</a>
+    </nav>
+  </div>
+  <div class="wrap footer-base">
+    <span>© 2026 MacBolt contributors. MIT License.</span>
+    <span>macOS is a trademark of Apple Inc. MacBolt is not affiliated with Apple.</span>
+  </div>
+</footer>
+
+<script src="/app.js"></script>
+</body>
+</html>
