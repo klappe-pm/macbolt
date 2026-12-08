@@ -27,6 +27,9 @@ PY
 
 echo "== Shell scripts"
 cmp -s scripts/uninstall.sh site/uninstall.sh || { echo "FAIL site/uninstall.sh differs from scripts/uninstall.sh"; exit 1; }
+# macOS's bash 3.2 reads bytes after $name as part of the name when the locale is not
+# UTF-8, as under curl | bash, so the scripts stay plain ASCII.
+if LC_ALL=C grep -nE $'[\x80-\xff]' scripts/*.sh site/*.sh tests/run.sh build.sh; then echo "FAIL non-ASCII text in a shell script"; exit 1; fi
 if command -v shellcheck >/dev/null 2>&1; then shellcheck scripts/*.sh site/*.sh tests/run.sh build.sh && echo "shellcheck ok"; else echo "shellcheck not installed, skipped"; fi
 
 echo "== App build"

@@ -24,7 +24,7 @@ main() {
   local work
   work="$(mktemp -d -t macbolt-install)"
   trap 'rm -rf "$work"' EXIT
-  echo "Downloading MacBolt $ref…"
+  echo "Downloading MacBolt ${ref}..."
   git -c advice.detachedHead=false clone --quiet --depth 1 --branch "$ref" "$repo" "$work/macbolt"
   echo "Building commit $(git -C "$work/macbolt" rev-parse --short HEAD)."
   "$work/macbolt/scripts/install.sh" "$@"
