@@ -298,5 +298,31 @@ do {
     check(false, "spaces: \(error)")
 }
 
+// MARK: Search
+
+eq(matchScore("storefront", "storefront"), 100, "whole name")
+eq(matchScore("store", "storefront"), 80, "start of the name")
+eq(matchScore("api", "pricing-api"), 60, "start of a word")
+eq(matchScore("front", "storefront"), 40, "anywhere")
+eq(matchScore("sf", "storefront"), 10, "letters in order")
+check(matchScore("zz", "storefront") == nil && matchScore("", "x") == nil, "no match")
+
+// MARK: Keyboard shortcut
+
+check(parseHotkey("==") == .doubleTap("="), "== is a double tap")
+check(parseHotkey("++") == .doubleTap("+"), "++ is a double tap")
+check(parseHotkey("option+space") == .combo(keyCode: 49, modifiers: HotkeyModifier.option), "option+space")
+check(parseHotkey("Cmd + Shift + M") == .combo(keyCode: 46, modifiers: HotkeyModifier.command | HotkeyModifier.shift), "spaces and case are ignored")
+check(parseHotkey("f5") == nil && parseHotkey("shift+f5") == .combo(keyCode: 96, modifiers: HotkeyModifier.shift), "function keys need only shift")
+check(parseHotkey("shift+a") == nil, "a plain letter with shift is refused")
+check(parseHotkey("m") == nil && parseHotkey("") == nil && parseHotkey("hyper+k") == nil, "nonsense is refused")
+eq(hotkeyString(keyCode: 49, modifiers: HotkeyModifier.option), "option+space", "combination to text")
+eq(hotkeyString(keyCode: 46, modifiers: HotkeyModifier.command | HotkeyModifier.shift), "shift+cmd+m", "modifiers in macOS order")
+check(hotkeyString(keyCode: 0, modifiers: 0) == nil, "no modifier, no combination")
+eq(hotkeyDisplay("option+space"), "⌥Space", "display a combination")
+eq(hotkeyDisplay("cmd+shift+m"), "⇧⌘M", "display in macOS order")
+eq(hotkeyDisplay("=="), "= =", "display a double tap")
+eq(hotkeyDisplay(""), "Off", "display off")
+
 print("\(passed) passed, \(failures) failed")
 exit(failures == 0 ? 0 : 1)

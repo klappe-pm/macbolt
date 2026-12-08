@@ -33,7 +33,7 @@ Your files in `~/Library/Application Support/MacBolt` are the trust boundary. An
 ## Limits worth knowing
 
 - MacBolt is built and signed ad hoc on your Mac. It is not notarized and is not meant to be copied to another Mac.
-- Accessibility, if you grant it, lets MacBolt press keys for you (the Desktop shortcuts) and see keys typed in other apps (the `==` shortcut). Leave it off if you use neither.
+- Accessibility, if you grant it, lets MacBolt press keys for you (the Desktop shortcuts) and see keys typed in other apps (the `==` shortcut). A key combination such as ⌥Space does not need it. Leave it off if you use neither.
 - Agents in your `runtimes` start with the command you give. Adding an approve-without-asking flag is your choice.
 - Reports saved by read-only commands contain whatever the command printed. Check them before committing.
 - Project scripts (package.json, Makefile, Procfile and the like) run exactly as written in the project. Running a script from a repository is trusting that repository, as it would be in a terminal.

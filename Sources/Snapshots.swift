@@ -54,8 +54,8 @@ enum Snapshots {
                 ContainerInfo(name: "storefront-cache-1", image: "redis:7", status: "Up 2 hours", ports: "6379/tcp", engine: "Docker", folder: p("storefront"))
             ],
             agents: [
-                Session(pid: 51877, command: "claude", directory: p("storefront")),
-                Session(pid: 52004, command: "codex", directory: p("agent-playground"))
+                Session(pid: 51877, command: "claude", directory: p("storefront"), started: now.addingTimeInterval(-38 * 60)),
+                Session(pid: 52004, command: "codex", directory: p("agent-playground"), started: now.addingTimeInterval(-2 * 3600 - 600))
             ],
             jobs: [
                 LaunchJob(label: "homebrew.mxcl.postgresql@16", scope: .user, plistPath: home + "/Library/LaunchAgents/homebrew.mxcl.postgresql@16.plist",

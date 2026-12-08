@@ -20,16 +20,16 @@ struct CommandsView: View {
             .padding(.horizontal, 24)
             .padding(.top, 14)
             if model.query.isEmpty {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 6) {
-                        ForEach(model.categories, id: \.self) { name in
-                            Chip(title: name, selected: model.category == name) { model.category = name }
-                        }
+                FlowRow(spacing: 6) {
+                    ForEach(model.categories, id: \.self) { name in
+                        Chip(title: name, selected: model.category == name) { model.category = name }
                     }
-                    .padding(.horizontal, 24)
-                    .padding(.vertical, 12)
                 }
+                .padding(.horizontal, 24)
+                .padding(.vertical, 12)
             }
+            let cursorID = (model.cursorShown || !model.query.isEmpty) && model.flatCommands.indices.contains(model.cursor) ? model.flatCommands[model.cursor].id : nil
+            ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     if model.visibleCommands.isEmpty {
@@ -40,7 +40,7 @@ struct CommandsView: View {
                             GroupTitle(title: group.category)
                             Card(padding: 6) {
                                 ForEach(group.items) { item in
-                                    HoverRow(action: { model.activate(item) }) {
+                                    HoverRow(selected: item.id == cursorID, hint: "Run", action: { model.activate(item) }) {
                                         Image(systemName: item.symbol)
                                             .foregroundColor(item.danger ? .orange : .accentColor)
                                             .frame(width: 18)
@@ -55,6 +55,7 @@ struct CommandsView: View {
                                         Button("Run") { model.activate(item) }
                                         Button("Copy Command") { model.copy(item.command) }
                                     }
+                                    .id(item.id)
                                 }
                             }
                         }
@@ -62,6 +63,8 @@ struct CommandsView: View {
                 }
                 .padding(.horizontal, 24)
                 .padding(.bottom, 24)
+            }
+            .onChange(of: model.cursor) { if let id = cursorID { proxy.scrollTo(id) } }
             }
         }
     }
@@ -73,11 +76,7 @@ struct ProjectPicker: View {
 
     var body: some View {
         Menu {
-            ForEach(model.repos.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }) { repo in
-                Button((repo.path == model.selectedPath ? "✓ " : "") + repo.name) { model.selectedPath = repo.path }
-            }
-            Divider()
-            Button("Home Folder") { model.selectedPath = NSHomeDirectory() }
+            ProjectPickerItems(model: model)
         } label: {
             Label(model.selectedRepo?.name ?? (model.selectedPath == NSHomeDirectory() ? "Home folder" : "Choose a project"),
                   systemImage: "scope")
@@ -87,13 +86,30 @@ struct ProjectPicker: View {
     }
 }
 
+/// The projects commands can run in, for the pickers in Commands, the run card and the sidebar.
+@MainActor
+struct ProjectPickerItems: View {
+    @ObservedObject var model: AppModel
+
+    var body: some View {
+        ForEach(model.repos.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }) { repo in
+            Toggle(repo.name, isOn: Binding(get: { repo.path == model.selectedPath }, set: { if $0 { model.selectedPath = repo.path } }))
+        }
+        Divider()
+        Toggle("Home Folder", isOn: Binding(get: { model.selectedPath == NSHomeDirectory() }, set: { if $0 { model.selectedPath = NSHomeDirectory() } }))
+    }
+}
+
 // MARK: - Running
 
 @MainActor
 struct RunningView: View {
     @ObservedObject var model: AppModel
 
+    @State private var showFix = false
+
     var body: some View {
+        ScrollViewReader { proxy in
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
                 group("Local servers", detail: "programs of yours answering on a port", count: model.listeners.count) {
@@ -102,19 +118,38 @@ struct RunningView: View {
                     }
                     ForEach(model.listeners) { ListenerRow(model: model, listener: $0) }
                 }
+                .id("servers")
                 if model.listeners.contains(where: { $0.exposed }) {
-                    Label("A server marked “open to your network” can be reached by other machines on the same Wi-Fi. If you did not mean that, restart it with its option to listen on localhost only (often --host 127.0.0.1).",
-                          systemImage: "exclamationmark.triangle.fill")
-                        .font(.callout).foregroundColor(.orange)
+                    HStack(spacing: 8) {
+                        Label("Other machines on your Wi-Fi can reach a server marked “open to your network”.", systemImage: "exclamationmark.triangle.fill")
+                            .font(.callout).foregroundColor(.orange)
+                        Button("How to fix") { showFix.toggle() }
+                            .buttonStyle(.link)
+                            .popover(isPresented: $showFix, arrowEdge: .bottom) {
+                                VStack(alignment: .leading, spacing: 8) {
+                                    Text("Keep it on this Mac").font(.headline)
+                                    Text("Stop it, then start it again with its option to listen on localhost only. Most dev servers take one of these:")
+                                        .font(.callout).fixedSize(horizontal: false, vertical: true)
+                                    Text("--host 127.0.0.1\n--hostname localhost\n--bind 127.0.0.1")
+                                        .font(.system(.callout, design: .monospaced)).textSelection(.enabled)
+                                    Text("If you meant to share it, for testing on your phone, you can leave it.")
+                                        .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                                }
+                                .padding(16)
+                                .frame(width: 320)
+                            }
+                    }
                 }
                 group("Containers", detail: "Docker and Apple container", count: model.containers.count) {
                     if model.containers.isEmpty { quiet("No container is running.") }
                     ForEach(model.containers) { ContainerRow(model: model, container: $0) }
                 }
+                .id("containers")
                 group("Agents", detail: "coding agents working in a folder", count: model.agents.count) {
                     if model.agents.isEmpty { quiet("No coding agent is running. Start one from a project's Agent menu.") }
                     ForEach(model.agents) { AgentRow(model: model, session: $0) }
                 }
+                .id("agents")
                 group("Terminal windows", detail: "", count: model.terminalWindows.count) {
                     if model.terminalWindows.isEmpty { quiet("Terminal has no windows open.") }
                     ForEach(model.terminalWindows) { window in
@@ -130,12 +165,16 @@ struct RunningView: View {
                             .buttonStyle(.link).padding(.horizontal, 10).padding(.vertical, 4)
                     }
                 }
-                if let scan = model.lastScan {
-                    Text("Checked " + ago(scan) + ". MacBolt checks again each time you open it, and you can scan with the arrow at the top.")
-                        .font(.caption).foregroundStyle(.tertiary)
-                }
+                .id("terminals")
             }
             .padding(24)
+        }
+        .onAppear {
+            if let target = model.runningFocus {
+                DispatchQueue.main.async { withAnimation { proxy.scrollTo(target, anchor: .top) } }
+                model.runningFocus = nil
+            }
+        }
         }
     }
 
@@ -229,7 +268,7 @@ struct JobRow: View {
             }
             if job.scope == .user {
                 if job.isRunning {
-                    IconButton(symbol: "stop.fill", help: "Stop it", tint: .red) { model.stop(job) }
+                    StopButton(help: "Stop this job") { model.stop(job) }
                 } else {
                     IconButton(symbol: "play.fill", help: "Start it", tint: .green) { model.start(job) }
                 }
@@ -262,7 +301,12 @@ struct WorkspacesView: View {
                     GroupTitle(title: "Projects", detail: "click one to choose its Desktop and what opens")
                     Card(padding: 6) {
                         if model.repos.isEmpty {
-                            Text("No projects yet. Add your code folder in Settings.").font(.callout).foregroundStyle(.secondary).padding(8)
+                            HStack {
+                                Text("No projects yet. Add the folder where you keep your code.").font(.callout).foregroundStyle(.secondary)
+                                Spacer()
+                                Button("Add Folder…") { model.addProjectFolders() }
+                            }
+                            .padding(8)
                         }
                         ForEach(orderedRepos) { repo in
                             VStack(alignment: .leading, spacing: 0) {
@@ -431,7 +475,6 @@ struct PlanEditor: View {
 @MainActor
 struct SettingsView: View {
     @ObservedObject var model: AppModel
-    @State private var roots: [String] = []
     @State private var shortcutOn = false
 
     var body: some View {
@@ -440,19 +483,18 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     GroupTitle(title: "Project folders", detail: "MacBolt finds every git project in these, \(model.settings.scanDepth) levels down")
                     Card(padding: 8) {
-                        ForEach(roots, id: \.self) { root in
+                        ForEach(model.settings.repoRoots, id: \.self) { root in
                             HStack {
                                 Image(systemName: "folder").foregroundStyle(.secondary)
                                 Text(root).font(.system(.callout, design: .monospaced))
                                 Spacer()
                                 IconButton(symbol: "minus.circle", help: "Stop looking here") {
-                                    roots.removeAll { $0 == root }
-                                    saveRoots()
+                                    model.saveSettings(roots: model.settings.repoRoots.filter { $0 != root }, shortcut: model.settings.shortcut)
                                 }
                             }
                             .padding(.horizontal, 6)
                         }
-                        Button("Add Folder…") { addFolder() }.padding(6)
+                        Button("Add Folder…") { model.addProjectFolders() }.padding(6)
                     }
                 }
 
@@ -480,13 +522,35 @@ struct SettingsView: View {
                 }
 
                 VStack(alignment: .leading, spacing: 8) {
+                    GroupTitle(title: "Appearance")
+                    Card {
+                        row("Theme") {
+                            Picker("", selection: $model.appearance) {
+                                ForEach(Appearance.allCases) { Text($0.rawValue).tag($0) }
+                            }
+                            .pickerStyle(.segmented).labelsHidden().frame(width: 240)
+                        }
+                    }
+                }
+
+                VStack(alignment: .leading, spacing: 8) {
                     GroupTitle(title: "Keyboard shortcut")
                     Card {
-                        Toggle("Type == in any app to open or close MacBolt", isOn: $shortcutOn)
+                        Toggle("Open or close MacBolt from any app with a shortcut", isOn: $shortcutOn)
                             .toggleStyle(.switch)
                             .onChange(of: shortcutOn) { _, on in saveShortcut(on) }
-                        Text("MacBolt watches for two = typed within 0.4 seconds. It needs the Accessibility permission to see keys typed in other apps, and it only compares each key with =; it stores and sends nothing. The two characters still reach the app you typed them in.")
-                            .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        if shortcutOn {
+                            row("Shortcut") {
+                                ShortcutRecorder(value: model.settings.shortcut, onPause: model.onPauseShortcut) { text in
+                                    if case .doubleTap? = parseHotkey(text) { requestAccessibility() }
+                                    model.saveSettings(roots: model.settings.repoRoots, shortcut: text)
+                                }
+                            }
+                            if let problem = model.shortcutProblem {
+                                Label(problem, systemImage: "exclamationmark.triangle.fill").font(.callout).foregroundColor(.orange)
+                            }
+                            Text(shortcutNote).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        }
                     }
                 }
 
@@ -523,9 +587,15 @@ struct SettingsView: View {
             .padding(24)
         }
         .onAppear {
-            roots = model.settings.repoRoots
             shortcutOn = !model.settings.shortcut.isEmpty
         }
+    }
+
+    private var shortcutNote: String {
+        if case .doubleTap(let character)? = parseHotkey(model.settings.shortcut) {
+            return "MacBolt watches for two \(character) typed within 0.4 seconds. It needs the Accessibility permission to see keys typed in other apps, and it only compares each key with \(character); it stores and sends nothing. The two characters still reach the app you typed them in."
+        }
+        return "A key combination is registered with macOS and needs no permission. If another app already uses it, pick a different one."
     }
 
     private func row<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
@@ -536,40 +606,11 @@ struct SettingsView: View {
         }
     }
 
-    private func addFolder() {
-        let panel = NSOpenPanel()
-        panel.canChooseDirectories = true
-        panel.canChooseFiles = false
-        panel.allowsMultipleSelection = true
-        panel.prompt = "Add"
-        panel.message = "Choose the folders where you keep your code."
-        model.onKeepOpen(true)
-        let result = panel.runModal()
-        model.onKeepOpen(false)
-        guard result == .OK else { return }
-        for url in panel.urls {
-            let path = tildePath(url.path)
-            if !roots.contains(path) { roots.append(path) }
-        }
-        saveRoots()
-    }
-
-    private func saveRoots() {
-        write(roots: roots, shortcut: model.settings.shortcut)
-    }
-
     private func saveShortcut(_ on: Bool) {
-        if on && model.settings.shortcut.isEmpty { requestAccessibility() }
-        let value = on ? "==" : ""
-        if value != model.settings.shortcut { write(roots: model.settings.repoRoots, shortcut: value) }
-    }
-
-    private func write(roots: [String], shortcut: String) {
-        if model.demo { return }
-        let data = Settings.merged(into: try? Data(contentsOf: Paths.settings), repoRoots: roots, shortcut: shortcut)
-        try? writePrivate(data, to: Paths.settings)
-        model.onRefresh()
-        model.say("Saved")
+        let current = model.settings.shortcut
+        let value = on ? (current.isEmpty ? "==" : current) : ""
+        if on && current.isEmpty { requestAccessibility() }
+        if value != current { model.saveSettings(roots: model.settings.repoRoots, shortcut: value) }
     }
 }
 

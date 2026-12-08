@@ -28,11 +28,6 @@
       {
         "title": "Show Cursor settings folder",
         "command": "open ~/.cursor"
-      },
-      {
-        "title": "List dot files in the home folder, most recent first",
-        "command": "ls -lAdt ~/.[^.]*",
-        "report": true
       }
     ]
   },
@@ -76,6 +71,11 @@
       {
         "title": "List your launch agents",
         "command": "launchctl list | grep -v com.apple",
+        "report": true
+      },
+      {
+        "title": "List dot files in the home folder, most recent first",
+        "command": "ls -lAdt ~/.[^.]*",
         "report": true
       }
     ]

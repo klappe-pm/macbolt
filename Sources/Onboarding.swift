@@ -241,7 +241,7 @@ struct SetupView: View {
             heading("Open it from anywhere", "Optional. Two things use the Accessibility permission; MacBolt works without both.")
             Card {
                 Toggle("Type == in any app to open or close MacBolt", isOn: $setup.shortcut).toggleStyle(.switch)
-                Text("MacBolt compares each key you type with = and nothing else. It stores nothing and sends nothing.")
+                Text("MacBolt compares each key you type with = and nothing else. It stores nothing and sends nothing. In Settings you can pick another shortcut, such as ⌥Space, which needs no permission.")
                     .font(.callout).foregroundStyle(.secondary)
             }
             Card {

@@ -53,7 +53,9 @@ It is written for people who are new to this or somewhere in the middle: you do 
 
 Other things worth knowing:
 
-- **A keyboard shortcut.** Turn it on and type `==` in any app to open or close MacBolt.
+- **A keyboard shortcut.** Turn it on to open or close MacBolt from any app: type `==`, or record your own in Settings, such as ⌥Space.
+- **Search everything.** Type on Home to find a project, a script or a command; the arrow keys choose and Return opens it. ⌘K jumps there from anywhere, ⌘1 to ⌘6 switch sections, ⌘R scans again.
+- **Light or dark.** Follow macOS, or pick Light or Dark in Settings or the View menu.
 - **Your apps.** It opens projects in the terminal and editor you choose: Terminal, iTerm, Ghostty, Warp; VS Code, Cursor, Zed, Windsurf and others.
 - **Light on the battery.** It scans when you open it, at most once a minute for what is running and every 15 minutes for projects and jobs.
 - **No dependencies.** One Swift app built on your Mac with the tools Apple provides. Nothing to download at run time.
@@ -158,7 +160,7 @@ Settings > Files opens these, and MacBolt rereads them each time it opens. They 
 | `repoRoots` | Folders scanned for git projects | Chosen during setup |
 | `scanDepth` | How many folder levels down to look, up to 8 | `3` |
 | `sound` | Play a sound when a command starts | `true` |
-| `shortcut` | One character twice, such as `==`, typed anywhere to open MacBolt. Empty turns it off | `""` |
+| `shortcut` | Opens MacBolt from any app: one character twice, such as `==`, or a combination such as `option+space` or `cmd+shift+m`. Settings records it for you. Empty turns it off | `""` |
 | `reportsFolder` | Where in a project read-only commands save their output | `docs/reports` |
 | `runtimes` | Agent commands offered in the Agent menu: `{ "name": "...", "command": "..." }` | Claude Code, Codex, Cursor |
 | `boxPath` | Optional script that opens a project inside a container. Empty hides the container menu items | `""` |
@@ -200,7 +202,7 @@ MacBolt runs entirely on your Mac and makes no network requests. It collects not
 - Run scripts are written with owner-only permissions and delete themselves once started.
 - Reports are saved only inside the project, never through a link.
 - Stopping anything asks first. Only your own launch agents can be started or stopped; system jobs are read-only.
-- The keyboard shortcut compares each key with its character and drops it.
+- A double-tap shortcut such as `==` compares each key with its character and drops it. A combination such as ⌥Space is registered with macOS and needs no permission.
 - Remote URLs with a user name or password in them are never shown or opened.
 
 ## Troubleshooting

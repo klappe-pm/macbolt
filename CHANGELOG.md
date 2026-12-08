@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+- Search everything from Home: projects, the chosen project's scripts, your commands and sections. The arrow keys choose and Return opens it.
+- Keyboard: ⌘1 to ⌘6 switch sections, ⌘, opens Settings, ⌘K searches everything, ⌘F finds in the section, ⌘R scans again. In Projects and Commands the arrow keys move through the list and Return opens or runs the highlighted item.
+- Pick your own shortcut to open MacBolt: a combination such as ⌥Space, which needs no permission, or any key typed twice.
+- Appearance: follow macOS, or always Light or Dark, from Settings or the View menu.
+- The Home counts open Running at the matching group.
+- Agents show how long they have run, and can be brought forward, shown in Finder or stopped.
+- Stop buttons say Stop. Stopping a container says when it has stopped, or that it could not.
+- The note about servers open to your network is one line, with the fix in a popover.
+- The Commands categories wrap instead of running off the edge. Rows say Run when you point at them.
+- The sidebar picks the project commands run in. Lists with no projects offer Add Folder… there and then.
+- The header shows when MacBolt last scanned.
+- "List dot files" moved from AI Agents to Local Dev.
+
 ## 1.0.0
 
 The first public release.

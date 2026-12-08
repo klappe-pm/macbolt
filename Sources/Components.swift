@@ -16,6 +16,15 @@ func ago(_ date: Date) -> String {
     return relativeFormatter.localizedString(for: date, relativeTo: Date())
 }
 
+/// How long something has run: "4m", "2h", "3d".
+func duration(since date: Date) -> String {
+    let seconds = max(Date().timeIntervalSince(date), 0)
+    if seconds < 60 { return "under a minute" }
+    if seconds < 3600 { return "\(Int(seconds / 60))m" }
+    if seconds < 86400 { return "\(Int(seconds / 3600))h" }
+    return "\(Int(seconds / 86400))d"
+}
+
 /// "/Users/you/Code/site" becomes "~/Code/site".
 func tildePath(_ path: String) -> String {
     let home = NSHomeDirectory()
@@ -193,15 +202,46 @@ struct Badge: View {
     }
 }
 
-/// A list row that highlights under the pointer.
+/// A labelled red Stop button for the end of a row, so it never reads as a mere red square.
+struct StopButton: View {
+    var help = "Stop it"
+    let action: () -> Void
+    @State private var hovering = false
+
+    var body: some View {
+        Button(action: action) {
+            Label("Stop", systemImage: "stop.circle.fill")
+                .font(.caption.weight(.semibold))
+                .foregroundColor(.red)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .background(Capsule().fill(Color.red.opacity(hovering ? 0.18 : 0.1)))
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+        .help(help)
+    }
+}
+
+/// A list row that highlights under the pointer. With a `hint`, the row shows it at its end
+/// while hovered or selected, such as "Run", so a clickable row says what a click does.
 struct HoverRow<Content: View>: View {
     var selected = false
+    var hint: String? = nil
     var action: (() -> Void)? = nil
     @ViewBuilder var content: Content
     @State private var hovering = false
 
     var body: some View {
-        HStack(spacing: 10) { content }
+        HStack(spacing: 10) {
+            content
+            if let hint = hint {
+                Label(hint, systemImage: "play.fill")
+                    .font(.caption.weight(.semibold))
+                    .foregroundColor(.accentColor)
+                    .opacity(hovering || selected ? 1 : 0)
+            }
+        }
             .padding(.horizontal, 10)
             .padding(.vertical, 7)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -264,3 +304,95 @@ let sourceSymbols: [String: String] = [
     "make": "hammer.fill", "just": "hammer", "script": "scroll.fill", "procfile": "list.bullet.rectangle",
     "compose": "square.stack.3d.up.fill"
 ]
+
+/// Records the open-MacBolt shortcut: a combination such as ⌥Space, or one key pressed
+/// twice, such as = =. Esc cancels. The current shortcut is paused while recording.
+struct ShortcutRecorder: View {
+    let value: String
+    let onPause: (Bool) -> Void
+    let onChange: (String) -> Void
+    @State private var recording = false
+    @State private var monitor: Any?
+    @State private var firstTap: (character: String, time: Date)?
+    @State private var message = ""
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Button(action: { recording ? stop() : start() }) {
+                Text(recording ? "Type the shortcut…" : hotkeyDisplay(value))
+                    .font(.system(.callout, design: .rounded).weight(.semibold))
+                    .frame(minWidth: 150)
+                    .padding(.vertical, 5)
+                    .padding(.horizontal, 10)
+                    .background(RoundedRectangle(cornerRadius: 7, style: .continuous)
+                        .fill(recording ? Color.accentColor.opacity(0.18) : Color.primary.opacity(0.07)))
+                    .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous)
+                        .stroke(recording ? Color.accentColor : Color.clear, lineWidth: 1.5))
+            }
+            .buttonStyle(.plain)
+            .help("Click, then press a combination such as ⌥Space, or the same key twice")
+            if recording {
+                Text(message.isEmpty ? "A combination with ⌘, ⌥ or ⌃, or one key twice. Esc cancels." : message)
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .onDisappear { stop() }
+    }
+
+    private func start() {
+        recording = true
+        message = ""
+        firstTap = nil
+        onPause(true)
+        monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            handle(event)
+            return nil
+        }
+    }
+
+    private func stop() {
+        if let monitor = monitor { NSEvent.removeMonitor(monitor) }
+        monitor = nil
+        if recording { onPause(false) }
+        recording = false
+    }
+
+    private func handle(_ event: NSEvent) {
+        if event.keyCode == 53 && event.modifierFlags.intersection([.command, .option, .control, .shift]).isEmpty {
+            stop()
+            return
+        }
+        var modifiers: UInt32 = 0
+        let flags = event.modifierFlags
+        if flags.contains(.command) { modifiers |= HotkeyModifier.command }
+        if flags.contains(.shift) { modifiers |= HotkeyModifier.shift }
+        if flags.contains(.option) { modifiers |= HotkeyModifier.option }
+        if flags.contains(.control) { modifiers |= HotkeyModifier.control }
+        let strong = flags.intersection([.command, .option, .control]).isEmpty == false
+        if strong || (event.specialKey != nil && modifiers != 0) {
+            if let text = hotkeyString(keyCode: UInt32(event.keyCode), modifiers: modifiers) {
+                finish(text)
+            } else {
+                message = "That key cannot be used. Try a letter, a number or Space."
+            }
+            return
+        }
+        // No modifier: the same key twice makes a double tap.
+        guard let character = event.charactersIgnoringModifiers, character.count == 1,
+              let first = character.first, !first.isWhitespace, event.specialKey == nil else {
+            message = "Add ⌘, ⌥ or ⌃, or press one character key twice."
+            return
+        }
+        if let tap = firstTap, tap.character == character, Date().timeIntervalSince(tap.time) < 0.6 {
+            finish(character + character)
+        } else {
+            firstTap = (character, Date())
+            message = "Press " + character + " again for a double tap, or add a modifier."
+        }
+    }
+
+    private func finish(_ text: String) {
+        stop()
+        onChange(text)
+    }
+}

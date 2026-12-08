@@ -53,6 +53,13 @@ struct MainView: View {
         .onAppear { focusSearch() }
         .onChange(of: model.showCount) { focusSearch() }
         .onChange(of: model.section) { focusSearch() }
+        .onChange(of: model.focusRequest) { focusSearch() }
+        .onChange(of: model.query) {
+            // In Projects the first match is selected as you type, so Return opens it.
+            if model.section == .projects, !model.query.isEmpty, let first = model.visibleRepos.first, first.path != model.selectedPath {
+                model.selectedPath = first.path
+            }
+        }
     }
 
     private func escape() {
@@ -63,11 +70,12 @@ struct MainView: View {
     }
 
     private func focusSearch() {
-        DispatchQueue.main.async { searchFocused = [.projects, .commands, .background].contains(model.section) }
+        DispatchQueue.main.async { searchFocused = [.home, .projects, .commands, .background].contains(model.section) }
     }
 
     private var searchPrompt: String {
         switch model.section {
+        case .home: return "Open a project, run a command…"
         case .projects: return "Find a project"
         case .commands: return "Find a command"
         case .background: return "Find a job"
@@ -89,6 +97,8 @@ struct MainView: View {
                         .textFieldStyle(.plain)
                         .focused($searchFocused)
                         .onSubmit(submitSearch)
+                        .onKeyPress(.upArrow) { move(-1) }
+                        .onKeyPress(.downArrow) { move(1) }
                     if !model.query.isEmpty {
                         Button(action: { model.query = "" }) {
                             Image(systemName: "xmark.circle.fill").foregroundStyle(.tertiary)
@@ -97,8 +107,14 @@ struct MainView: View {
                 }
                 .padding(.horizontal, 10)
                 .padding(.vertical, 7)
-                .frame(width: 260)
+                .frame(width: model.section == .home ? 320 : 260)
                 .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.primary.opacity(0.07)))
+            }
+            if let scan = model.lastScan {
+                TimelineView(.periodic(from: .now, by: 15)) { _ in
+                    Text(model.scanning ? "Scanning…" : "Scanned " + ago(scan))
+                        .font(.caption).foregroundStyle(.tertiary).monospacedDigit()
+                }
             }
             Button(action: { model.onRefresh() }) {
                 Image(systemName: "arrow.clockwise")
@@ -107,7 +123,7 @@ struct MainView: View {
                     .animation(model.scanning ? .linear(duration: 0.9).repeatForever(autoreverses: false) : .default, value: model.scanning)
             }
             .buttonStyle(.plain)
-            .help(model.lastScan.map { "Scanned " + ago($0) + ". Scan again" } ?? "Scan now")
+            .help("Scan again (⌘R)")
         }
         .padding(.horizontal, 24)
         .padding(.top, 20)
@@ -116,18 +132,50 @@ struct MainView: View {
 
     private func submitSearch() {
         switch model.section {
+        case .home:
+            let results = model.quickResults
+            if results.indices.contains(model.cursor) { results[model.cursor].action() }
         case .projects:
-            if let first = model.visibleRepos.first { model.selectedPath = first.path }
+            if let repo = model.selectedRepo, model.visibleRepos.contains(where: { $0.path == repo.path }) {
+                model.openWorkspace(repo)
+            } else if let first = model.visibleRepos.first {
+                model.selectedPath = first.path
+            }
         case .commands:
-            if let first = model.visibleCommands.first?.items.first { model.activate(first) }
+            let items = model.flatCommands
+            if items.indices.contains(model.cursor) { model.activate(items[model.cursor]) }
         default: break
         }
+    }
+
+    /// The arrow keys in the search field move through the list below it.
+    private func move(_ step: Int) -> KeyPress.Result {
+        switch model.section {
+        case .home:
+            let count = model.quickResults.count
+            guard count > 0 else { return .ignored }
+            model.cursor = min(max(model.cursor + step, 0), count - 1)
+        case .projects:
+            let repos = model.visibleRepos
+            guard !repos.isEmpty else { return .ignored }
+            let index = repos.firstIndex(where: { $0.path == model.selectedPath }).map { $0 + step } ?? 0
+            model.selectedPath = repos[min(max(index, 0), repos.count - 1)].path
+        case .commands:
+            let count = model.flatCommands.count
+            guard count > 0 else { return .ignored }
+            model.cursor = min(max(model.cursor + step, 0), count - 1)
+        default:
+            return .ignored
+        }
+        model.cursorShown = true
+        return .handled
     }
 
     @ViewBuilder
     private var content: some View {
         switch model.section {
-        case .home: HomeView(model: model)
+        case .home:
+            if model.query.trimmingCharacters(in: .whitespaces).isEmpty { HomeView(model: model) } else { QuickResultsView(model: model) }
         case .projects: ProjectsView(model: model)
         case .commands: CommandsView(model: model)
         case .running: RunningView(model: model)
@@ -160,16 +208,35 @@ struct Sidebar: View {
                 row(section)
             }
             Spacer()
-            if let project = model.selectedRepo {
-                VStack(alignment: .leading, spacing: 3) {
+            if !model.repos.isEmpty {
+                VStack(alignment: .leading, spacing: 4) {
                     Text("COMMANDS RUN IN").font(.caption2.weight(.bold)).foregroundStyle(.tertiary)
-                    Text(project.name).font(.callout.weight(.semibold)).lineLimit(1)
-                    if !project.branch.isEmpty {
-                        Label(project.branch, systemImage: "arrow.triangle.branch")
-                            .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    Menu {
+                        ProjectPickerItems(model: model)
+                    } label: {
+                        HStack(spacing: 6) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(model.selectedRepo?.name ?? (model.selectedPath == NSHomeDirectory() ? "Home folder" : "Choose a project"))
+                                    .font(.callout.weight(.semibold)).lineLimit(1)
+                                if let branch = model.selectedRepo?.branch, !branch.isEmpty {
+                                    Label(branch, systemImage: "arrow.triangle.branch")
+                                        .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                                }
+                            }
+                            Spacer(minLength: 4)
+                            Image(systemName: "chevron.up.chevron.down").font(.caption2.weight(.bold)).foregroundStyle(.secondary)
+                        }
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 6)
+                        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.primary.opacity(0.06)))
+                        .contentShape(Rectangle())
                     }
+                    .menuStyle(.button)
+                    .buttonStyle(.plain)
+                    .menuIndicator(.hidden)
+                    .help("Where commands, scripts and the search on Home run")
                 }
-                .padding(.horizontal, 10)
+                .padding(.horizontal, 6)
                 .padding(.bottom, 10)
             }
             row(.settings)
@@ -216,11 +283,12 @@ struct HomeView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
                 HStack(spacing: 12) {
-                    stat("Local servers", model.listeners.count, "network", .running, warn: model.listeners.contains { $0.exposed })
-                    stat("Containers", model.containers.count, "shippingbox.fill", .running)
-                    stat("Agents working", model.agents.count, "sparkles", .running)
-                    stat("Background jobs", model.launchJobs.filter { !$0.label.hasPrefix("com.apple.") && $0.isRunning }.count,
-                         "gearshape.2.fill", .background)
+                    StatCard(title: "Local servers", value: model.listeners.count, symbol: "network",
+                             warn: model.listeners.contains { $0.exposed }) { go("servers") }
+                    StatCard(title: "Containers", value: model.containers.count, symbol: "shippingbox.fill") { go("containers") }
+                    StatCard(title: "Agents working", value: model.agents.count, symbol: "sparkles") { go("agents") }
+                    StatCard(title: "Background jobs", value: model.launchJobs.filter { !$0.label.hasPrefix("com.apple.") && $0.isRunning }.count,
+                             symbol: "gearshape.2.fill") { model.section = .background }
                 }
 
                 VStack(alignment: .leading, spacing: 8) {
@@ -229,7 +297,7 @@ struct HomeView: View {
                         Card {
                             EmptyState(symbol: "folder.badge.questionmark", title: "No projects yet",
                                        message: "MacBolt looks for git projects in the folders you choose. Add the folder where you keep your code.",
-                                       button: "Choose Folders", action: { model.section = .settings })
+                                       button: "Add Folder…", action: { model.addProjectFolders() })
                         }
                     } else {
                         LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
@@ -264,27 +332,89 @@ struct HomeView: View {
         }
     }
 
-    private func stat(_ title: String, _ value: Int, _ symbol: String, _ target: Section, warn: Bool = false) -> some View {
-        Button(action: { model.section = target }) {
+    private func go(_ group: String) {
+        model.runningFocus = group
+        model.section = .running
+    }
+}
+
+/// A count on Home that opens the list it counts.
+struct StatCard: View {
+    let title: String
+    let value: Int
+    let symbol: String
+    var warn = false
+    let action: () -> Void
+    @State private var hovering = false
+
+    var body: some View {
+        Button(action: action) {
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
                     Image(systemName: symbol).foregroundColor(value > 0 ? .accentColor : .secondary)
                     Spacer()
                     if warn {
-                        Image(systemName: "exclamationmark.triangle.fill").foregroundColor(.orange)
-                            .help("Something is reachable from other machines on your network")
+                        Label("open to network", systemImage: "exclamationmark.triangle.fill")
+                            .labelStyle(.iconOnly)
+                            .foregroundColor(.orange)
+                            .help("A server is reachable from other machines on your network. Click to see which.")
                     }
+                    Image(systemName: "chevron.right").font(.caption.weight(.bold)).foregroundStyle(.tertiary)
+                        .opacity(hovering ? 1 : 0)
                 }
                 Text("\(value)").font(.system(size: 30, weight: .bold).monospacedDigit())
                 Text(title).font(.callout).foregroundStyle(.secondary)
             }
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.primary.opacity(0.045)))
-            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Color.primary.opacity(0.06)))
+            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.primary.opacity(hovering ? 0.08 : 0.045)))
+            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Color.primary.opacity(hovering ? 0.12 : 0.06)))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+        .help("Show " + title.lowercased())
+    }
+}
+
+/// What the search on Home found. The arrow keys move the highlight and Return runs it.
+@MainActor
+struct QuickResultsView: View {
+    @ObservedObject var model: AppModel
+
+    var body: some View {
+        let results = model.quickResults
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 8) {
+                    if results.isEmpty {
+                        EmptyState(symbol: "magnifyingglass", title: "Nothing matches",
+                                   message: "Search finds projects, the scripts of the project commands run in, your command library and sections.")
+                    } else {
+                        GroupTitle(title: "Results", detail: "↑↓ to choose, Return to open, Esc to go back")
+                        Card(padding: 6) {
+                            ForEach(Array(results.enumerated()), id: \.element.id) { index, result in
+                                HoverRow(selected: index == model.cursor, hint: result.kind == "Go to" ? "Open" : (result.kind == "Project" ? "Open" : "Run"),
+                                         action: { result.action() }) {
+                                    Image(systemName: result.symbol).foregroundColor(.accentColor).frame(width: 18)
+                                    VStack(alignment: .leading, spacing: 1) {
+                                        Text(result.title).font(.callout.weight(.semibold)).lineLimit(1)
+                                        Text(result.detail).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.tail)
+                                    }
+                                    Spacer()
+                                    Badge(text: result.kind)
+                                }
+                                .id(result.id)
+                            }
+                        }
+                    }
+                }
+                .padding(24)
+            }
+            .onChange(of: model.cursor) {
+                if results.indices.contains(model.cursor) { proxy.scrollTo(results[model.cursor].id) }
+            }
+        }
     }
 }
 
@@ -310,7 +440,7 @@ struct ProjectCard: View {
                 model.section = .projects
             }
             HStack(spacing: 6) {
-                ActionButton(title: "Workspace", symbol: "rectangle.3.group.fill", prominent: true,
+                ActionButton(title: "Workspace", symbol: "rectangle.3.group.fill",
                              help: "Open on " + model.plan(for: repo).desktopTitle) { model.openWorkspace(repo) }
                 IconButton(symbol: "terminal", help: "Open in " + model.terminalName) {
                     model.openTerminal(directory: repo.path, command: nil)
@@ -349,6 +479,7 @@ struct ProjectsView: View {
                 }
                 .padding(.horizontal, 14)
                 .padding(.vertical, 10)
+                ScrollViewReader { proxy in
                 ScrollView {
                     LazyVStack(spacing: 1) {
                         ForEach(model.visibleRepos) { repo in
@@ -363,10 +494,13 @@ struct ProjectsView: View {
                                 Text(ago(repo.lastActive)).font(.caption).foregroundStyle(.tertiary)
                             }
                             .contextMenu { ProjectMenu(model: model, repo: repo) }
+                            .id(repo.path)
                         }
                     }
                     .padding(.horizontal, 8)
                     .padding(.bottom, 10)
+                }
+                .onChange(of: model.selectedPath) { if let path = model.selectedPath { proxy.scrollTo(path) } }
                 }
             }
             .frame(width: 280)
@@ -378,9 +512,9 @@ struct ProjectsView: View {
                     .clipped()
             } else {
                 EmptyState(symbol: "folder", title: model.repos.isEmpty ? "No projects found" : "Choose a project",
-                           message: model.repos.isEmpty ? "Add the folder where you keep your code in Settings." : "Pick one on the left to see what it can run.",
-                           button: model.repos.isEmpty ? "Open Settings" : nil,
-                           action: model.repos.isEmpty ? { model.section = .settings } : nil)
+                           message: model.repos.isEmpty ? "Add the folder where you keep your code." : "Pick one on the left to see what it can run.",
+                           button: model.repos.isEmpty ? "Add Folder…" : nil,
+                           action: model.repos.isEmpty ? { model.addProjectFolders() } : nil)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
@@ -487,7 +621,7 @@ struct ProjectDetail: View {
 
                 // What it can run
                 VStack(alignment: .leading, spacing: 8) {
-                    GroupTitle(title: "Scripts", detail: "found in this project, click to run in " + model.terminalName)
+                    GroupTitle(title: "Scripts", detail: "found in this project, click one to run it in " + model.terminalName)
                     if model.scripts.isEmpty {
                         Card {
                             Text("No package.json scripts, Makefile, justfile, Procfile, Compose file or shell scripts here.")
@@ -498,7 +632,7 @@ struct ProjectDetail: View {
                             Card(padding: 6) {
                                 Text(group.0).font(.caption.weight(.semibold)).foregroundStyle(.secondary).padding(.horizontal, 8).padding(.top, 4)
                                 ForEach(group.1) { script in
-                                    HoverRow(action: { model.run(script, in: repo) }) {
+                                    HoverRow(hint: "Run", action: { model.run(script, in: repo) }) {
                                         Image(systemName: script.isDevServer ? "play.circle.fill" : (sourceSymbols[script.source] ?? "terminal"))
                                             .foregroundColor(script.isDevServer ? .green : .accentColor)
                                             .frame(width: 18)
@@ -507,7 +641,6 @@ struct ProjectDetail: View {
                                         Text(script.command).font(.system(.caption, design: .monospaced)).foregroundStyle(.secondary).lineLimit(1)
                                             .help(script.command)
                                         Spacer()
-                                        Image(systemName: "play.fill").font(.caption).foregroundStyle(.tertiary)
                                     }
                                 }
                             }
@@ -598,7 +731,7 @@ struct ListenerRow: View {
             if let dir = listener.directory {
                 IconButton(symbol: "folder", help: "Show its folder") { model.reveal(dir) }
             }
-            IconButton(symbol: "stop.fill", help: "Stop it", tint: .red) { model.stop(listener) }
+            StopButton(help: "Stop " + listener.command + " on port " + String(listener.port)) { model.stop(listener) }
         }
     }
 }
@@ -616,7 +749,13 @@ struct AgentRow: View {
             Text(showProject ? (model.repo(containing: session.directory)?.name ?? tildePath(session.directory)) : tildePath(session.directory))
                 .font(.callout).foregroundStyle(.secondary).lineLimit(1)
             Spacer()
-            Text(verbatim: "pid " + String(session.pid)).font(.caption.monospacedDigit()).foregroundStyle(.tertiary)
+            if let started = session.started {
+                Text("running " + duration(since: started)).font(.caption).foregroundStyle(.secondary)
+                    .help("Process " + String(session.pid) + ", started " + started.formatted(date: .abbreviated, time: .shortened))
+            }
+            IconButton(symbol: "macwindow", help: "Show the window it runs in") { model.showTerminal(of: session) }
+            IconButton(symbol: "folder", help: "Show its folder") { model.reveal(session.directory) }
+            StopButton(help: "Stop this agent") { model.stop(session) }
         }
     }
 }
@@ -636,7 +775,7 @@ struct ContainerRow: View {
             IconButton(symbol: "terminal", help: "Open a shell inside") { model.enter(container) }
             IconButton(symbol: "doc.plaintext", help: "Follow its logs") { model.logs(container) }
             if container.engine == "Docker" {
-                IconButton(symbol: "stop.fill", help: "Stop it", tint: .red) { model.stop(container) }
+                StopButton(help: "Stop the container") { model.stop(container) }
             }
         }
     }

@@ -127,6 +127,70 @@ struct Session: Identifiable, Hashable {
     let pid: Int
     let command: String
     let directory: String
+    /// When the process started, for "running 2h".
+    var started: Date? = nil
+}
+
+/// Facts about a process from the kernel, without starting another program.
+private func processInfo(_ pid: Int) -> kinfo_proc? {
+    var info = kinfo_proc()
+    var size = MemoryLayout<kinfo_proc>.stride
+    var mib: [Int32] = [CTL_KERN, KERN_PROC, KERN_PROC_PID, Int32(pid)]
+    guard sysctl(&mib, 4, &info, &size, nil, 0) == 0, size > 0 else { return nil }
+    return info
+}
+
+func processStart(_ pid: Int) -> Date? {
+    guard let info = processInfo(pid) else { return nil }
+    let time = info.kp_proc.p_un.__p_starttime
+    return Date(timeIntervalSince1970: TimeInterval(time.tv_sec) + TimeInterval(time.tv_usec) / 1_000_000)
+}
+
+func processName(_ pid: Int) -> String? {
+    guard var info = processInfo(pid) else { return nil }
+    return withUnsafeBytes(of: &info.kp_proc.p_comm) { raw in
+        String(decoding: raw.prefix(while: { $0 != 0 }), as: UTF8.self)
+    }
+}
+
+func parentPID(_ pid: Int) -> Int? {
+    guard let info = processInfo(pid) else { return nil }
+    let parent = Int(info.kp_eproc.e_ppid)
+    return parent > 1 ? parent : nil
+}
+
+/// Brings forward the terminal window a process runs in. In Terminal it picks the tab by
+/// the process's tty; in any other app it brings that app forward. False when no app owns it.
+func revealTerminal(forPID pid: Int) -> Bool {
+    var current: Int? = pid
+    var steps = 0
+    while let p = current, steps < 30 {
+        if let app = NSRunningApplication(processIdentifier: pid_t(p)), app.activationPolicy == .regular {
+            if app.bundleIdentifier == "com.apple.Terminal",
+               let tty = runTool("/bin/ps", ["-o", "tty=", "-p", String(pid)])?.trimmingCharacters(in: .whitespacesAndNewlines),
+               !tty.isEmpty, tty != "??", tty.allSatisfy({ $0.isLetter || $0.isNumber }) {
+                let script = """
+                tell application "Terminal"
+                    repeat with w in windows
+                        repeat with t in tabs of w
+                            if tty of t is "/dev/\(tty)" then
+                                set selected of t to true
+                                set index of w to 1
+                                activate
+                                return
+                            end if
+                        end repeat
+                    end repeat
+                end tell
+                """
+                if runAppleScript(script) { return true }
+            }
+            return app.activate()
+        }
+        current = parentPID(p)
+        steps += 1
+    }
+    return false
 }
 
 let agentCommands: [String: String] = [
@@ -147,7 +211,7 @@ func scanAgentSessions() -> [Session] {
         case "p": pid = Int(value) ?? 0
         case "c": command = value.hasPrefix("-") ? String(value.dropFirst()) : value
         case "n":
-            if agentCommands[command] != nil { result.append(Session(pid: pid, command: command, directory: value)) }
+            if agentCommands[command] != nil { result.append(Session(pid: pid, command: command, directory: value, started: processStart(pid))) }
         default: break
         }
     }

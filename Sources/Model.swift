@@ -60,6 +60,31 @@ struct PendingRun: Identifiable {
     let report: Bool
 }
 
+/// One line in the search on Home: a project, a script, a command or a section.
+struct QuickResult: Identifiable {
+    let id: String
+    let kind: String
+    let title: String
+    let detail: String
+    let symbol: String
+    let action: () -> Void
+}
+
+/// Light, dark, or whatever macOS is set to.
+enum Appearance: String, CaseIterable, Identifiable {
+    case system = "System"
+    case light = "Light"
+    case dark = "Dark"
+    var id: String { rawValue }
+    var nsAppearance: NSAppearance? {
+        switch self {
+        case .system: return nil
+        case .light: return NSAppearance(named: .aqua)
+        case .dark: return NSAppearance(named: .darkAqua)
+        }
+    }
+}
+
 /// A stop or other irreversible action waiting for a yes.
 struct Confirmation: Identifiable {
     let id = UUID()
@@ -83,16 +108,31 @@ let categorySymbols: [String: String] = [
 final class AppModel: ObservableObject {
     // Navigation
     @Published var section: Section = Section(rawValue: UserDefaults.standard.string(forKey: "section") ?? "") ?? .home {
-        didSet { if !demo { UserDefaults.standard.set(section.rawValue, forKey: "section") }; query = "" }
+        didSet { if !demo { UserDefaults.standard.set(section.rawValue, forKey: "section") }; query = ""; cursor = 0; cursorShown = false }
     }
-    @Published var query = ""
+    @Published var query = "" {
+        didSet { if query != oldValue { cursor = 0 } }
+    }
     @Published var showCount = 0
+    /// The row the arrow keys point at in the list the search field drives.
+    @Published var cursor = 0
+    /// The highlight shows once you type or use the arrow keys, not before.
+    @Published var cursorShown = false
+    /// Goes up by one each time something asks for the search field to take focus.
+    @Published var focusRequest = 0
+    /// The group Running scrolls to when it opens: "servers", "containers", "agents" or "terminals".
+    @Published var runningFocus: String?
+    @Published var appearance: Appearance = Appearance(rawValue: UserDefaults.standard.string(forKey: "appearance") ?? "") ?? .system {
+        didSet {
+            if !demo { UserDefaults.standard.set(appearance.rawValue, forKey: "appearance") }
+            applyAppearance()
+        }
+    }
 
     // Configuration
     @Published var settings = Settings()
     @Published var commands: [CommandItem] = []
     @Published var categories: [String] = []
-    @Published var category = "All"
     @Published var loadError: String?
     @Published var workspaces: [String: WorkspacePlan] = [:]
 
@@ -124,6 +164,9 @@ final class AppModel: ObservableObject {
     @Published var projectSort: String = UserDefaults.standard.string(forKey: "projectSort") ?? "recent" {
         didSet { UserDefaults.standard.set(projectSort, forKey: "projectSort") }
     }
+    @Published var category = "All" {
+        didSet { if category != oldValue { cursor = 0 } }
+    }
 
     // Preferences kept between launches
     @Published var terminalID: String = UserDefaults.standard.string(forKey: "terminalApp") ?? "" {
@@ -152,6 +195,10 @@ final class AppModel: ObservableObject {
     var onEditFile: (URL) -> Void = { _ in }
     var onSetup: () -> Void = {}
     var onKeepOpen: (Bool) -> Void = { _ in }
+    /// Turns the open-MacBolt shortcut off while a new one is being recorded.
+    var onPauseShortcut: (Bool) -> Void = { _ in }
+    /// Says whether the shortcut from settings.json could be registered.
+    @Published var shortcutProblem: String?
 
     // MARK: Derived
 
@@ -183,6 +230,57 @@ final class AppModel: ObservableObject {
         return kinds.map { kind in
             (kind, pool.filter { $0.category == kind }.sorted { sortKey($0.title).localizedStandardCompare(sortKey($1.title)) == .orderedAscending })
         }
+    }
+
+    /// Commands in the order the Commands list shows them, for the arrow keys.
+    var flatCommands: [CommandItem] { return visibleCommands.flatMap { $0.items } }
+
+    /// What the search on Home finds: projects open their workspace, scripts of the chosen
+    /// project and library commands run, sections open. Best matches first.
+    var quickResults: [QuickResult] {
+        let q = query.trimmingCharacters(in: .whitespaces).lowercased()
+        guard !q.isEmpty else { return [] }
+        var scored: [(Int, Int, QuickResult)] = []
+        var order = 0
+        func add(_ score: Int?, _ result: QuickResult) {
+            guard let score = score else { return }
+            scored.append((score, order, result))
+            order += 1
+        }
+        for repo in recentRepos {
+            add(matchScore(q, repo.name).map { $0 + 30 }, QuickResult(
+                id: "repo:" + repo.path, kind: "Project", title: repo.name,
+                detail: "Open workspace" + (repo.branch.isEmpty ? "" : " · " + repo.branch), symbol: "folder.fill") { [weak self] in
+                    self?.selectedPath = repo.path
+                    self?.openWorkspace(repo)
+                })
+        }
+        if let repo = selectedRepo {
+            for script in scripts {
+                add(matchScore(q, script.name).map { $0 + 20 }, QuickResult(
+                    id: "script:" + script.id, kind: "Script", title: script.name,
+                    detail: "Run in " + repo.name + " · " + script.command,
+                    symbol: script.isDevServer ? "play.circle.fill" : (sourceSymbols[script.source] ?? "terminal")) { [weak self] in
+                        self?.run(script, in: repo)
+                    })
+            }
+        }
+        let target = selectedRepo?.name ?? "the home folder"
+        for item in commands {
+            add([matchScore(q, item.title), matchScore(q, item.command).map { $0 - 10 }].compactMap { $0 }.max(), QuickResult(
+                id: "command:" + item.id, kind: "Command", title: item.title,
+                detail: "Run in " + target + " · " + item.command, symbol: item.symbol) { [weak self] in
+                    self?.activate(item)
+                })
+        }
+        for section in Section.allCases where section != .home {
+            add(matchScore(q, section.rawValue).map { $0 + 10 }, QuickResult(
+                id: "section:" + section.rawValue, kind: "Go to", title: section.rawValue,
+                detail: section.subtitle, symbol: section.symbol) { [weak self] in
+                    self?.section = section
+                })
+        }
+        return scored.sorted { $0.0 != $1.0 ? $0.0 > $1.0 : $0.1 < $1.1 }.prefix(12).map { $0.2 }
     }
 
     var recentCommands: [CommandItem] {
@@ -520,9 +618,15 @@ final class AppModel: ObservableObject {
     func stop(_ container: ContainerInfo) {
         guard container.engine == "Docker", let docker = findTool("docker") else { return }
         confirm("Stop the container \(container.name)?", "Docker stops it. Its data stays unless it was started with --rm.", button: "Stop") { [weak self] in
-            Task.detached { _ = runTool(docker, ["stop", container.name], timeout: 30) }
-            self?.say("Stopping \(container.name)")
-            self?.refreshSoon()
+            self?.say("Stopping \(container.name)…")
+            Task.detached {
+                let out = runTool(docker, ["stop", container.name], timeout: 30) ?? ""
+                let stopped = out.trimmingCharacters(in: .whitespacesAndNewlines) == container.name
+                await MainActor.run {
+                    self?.say(stopped ? "Stopped \(container.name)" : "Docker could not stop \(container.name)")
+                    self?.refreshSoon()
+                }
+            }
         }
     }
 
@@ -584,6 +688,68 @@ final class AppModel: ObservableObject {
             self?.say("Stopping " + job.label)
             self?.refreshSoon()
         }
+    }
+
+    // MARK: Agents
+
+    func showTerminal(of session: Session) {
+        if demo { return }
+        onClose(false)
+        Task.detached {
+            let found = revealTerminal(forPID: session.pid)
+            if !found { await MainActor.run { self.say("Could not find the window it runs in") } }
+        }
+    }
+
+    func stop(_ session: Session) {
+        let name = agentCommands[session.command] ?? session.command
+        confirm("Stop " + name + " in " + (repo(containing: session.directory)?.name ?? tildePath(session.directory)) + "?",
+                "It stops where it is, in the middle of a task if it is working on one. Changes it already made to files stay.", button: "Stop") { [weak self] in
+            Task.detached {
+                // The list can be a minute old: only stop the pid if it is still that agent.
+                let stopped = processName(session.pid) == session.command && kill(pid_t(session.pid), SIGTERM) == 0
+                await MainActor.run {
+                    self?.say(stopped ? "Stopped " + name : "It had already stopped")
+                    self?.refreshSoon()
+                }
+            }
+        }
+    }
+
+    // MARK: Settings written from the window
+
+    /// Asks for code folders and adds them to settings.json.
+    func addProjectFolders() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.allowsMultipleSelection = true
+        panel.prompt = "Add"
+        panel.message = "Choose the folders where you keep your code."
+        onKeepOpen(true)
+        let result = panel.runModal()
+        onKeepOpen(false)
+        guard result == .OK else { return }
+        var roots = settings.repoRoots
+        for url in panel.urls {
+            let path = tildePath(url.path)
+            if !roots.contains(path) { roots.append(path) }
+        }
+        saveSettings(roots: roots, shortcut: settings.shortcut)
+    }
+
+    func saveSettings(roots: [String], shortcut: String) {
+        if demo { return }
+        let data = Settings.merged(into: try? Data(contentsOf: Paths.settings), repoRoots: roots, shortcut: shortcut)
+        try? writePrivate(data, to: Paths.settings)
+        settings.repoRoots = roots
+        settings.shortcut = shortcut
+        onRefresh()
+        say("Saved")
+    }
+
+    func applyAppearance() {
+        NSApp.appearance = appearance.nsAppearance
     }
 
     func refreshSoon() {

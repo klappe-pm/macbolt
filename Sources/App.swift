@@ -1,4 +1,5 @@
 import AppKit
+import Carbon.HIToolbox
 import SwiftUI
 
 // MARK: - Window
@@ -13,7 +14,7 @@ final class LauncherPanel: NSPanel {
 // MARK: - App
 
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuItemValidation {
     private let model = AppModel()
     private var panel: LauncherPanel?
     private var setupWindow: NSWindow?
@@ -27,6 +28,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var keyMonitor: Any?
     private var installedShortcut = ""
     private var lastShortcutTap = Date.distantPast
+    private var hotKeyRef: EventHotKeyRef?
+    private var hotKeyHandler: EventHandlerRef?
+    private var shortcutPaused = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         if let index = CommandLine.arguments.firstIndex(of: "--snapshots"), index + 1 < CommandLine.arguments.count {
@@ -37,7 +41,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         seedConfig()
         buildMainMenu()
         model.onClose = { [weak self] focus in self?.hidePanel(returnFocus: focus) }
-        model.onRefresh = { [weak self] in self?.scan(full: true) }
+        model.onRefresh = { [weak self] in
+            self?.scan(full: true)
+            self?.installShortcut()
+        }
+        model.onPauseShortcut = { [weak self] paused in self?.pauseShortcut(paused) }
+        model.applyAppearance()
         model.onEditFile = { [weak self] file in self?.openInTextEditor(file) }
         model.onSetup = { [weak self] in self?.showSetup() }
         model.onKeepOpen = { [weak self] keep in self?.keepOpen = keep }
@@ -268,15 +277,67 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     /// Watches for the shortcut from settings.json: one character typed twice within 0.4
     /// seconds with no Command, Control or Option held. Seeing keys typed in other apps
     /// needs the Accessibility permission. Each key is compared and dropped; nothing is kept.
+    ///
+    /// A key combination such as "option+space" is registered with the system instead,
+    /// which needs no permission and sees only that one combination.
     private func installShortcut() {
         let wanted = model.settings.shortcut
-        if wanted == installedShortcut { return }
+        if wanted == installedShortcut || shortcutPaused { return }
+        removeShortcut()
+        installedShortcut = wanted
+        model.shortcutProblem = nil
+        switch parseHotkey(wanted) {
+        case .combo(let keyCode, let modifiers)?:
+            registerHotKey(keyCode: keyCode, modifiers: modifiers)
+        case .doubleTap(let character)?:
+            watchDoubleTap(String(character))
+        case nil:
+            if !wanted.isEmpty { model.shortcutProblem = "settings.json has a shortcut MacBolt cannot read: " + wanted }
+        }
+    }
+
+    private func removeShortcut() {
         if let monitor = keyMonitor { NSEvent.removeMonitor(monitor) }
         keyMonitor = nil
-        installedShortcut = wanted
-        let characters = Array(wanted)
-        guard characters.count == 2, characters[0] == characters[1] else { return }
-        let key = String(characters[0])
+        if let ref = hotKeyRef { UnregisterEventHotKey(ref) }
+        hotKeyRef = nil
+    }
+
+    /// While a new shortcut is recorded the old one must not fire.
+    private func pauseShortcut(_ paused: Bool) {
+        shortcutPaused = paused
+        if paused {
+            removeShortcut()
+            installedShortcut = ""
+        } else {
+            installShortcut()
+        }
+    }
+
+    private func registerHotKey(keyCode: UInt32, modifiers: UInt32) {
+        if hotKeyHandler == nil {
+            var spec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
+            let me = Unmanaged.passUnretained(self).toOpaque()
+            InstallEventHandler(GetApplicationEventTarget(), { _, _, userData in
+                guard let userData = userData else { return noErr }
+                let delegate = Unmanaged<AppDelegate>.fromOpaque(userData).takeUnretainedValue()
+                Task { @MainActor in delegate.togglePanel() }
+                return noErr
+            }, 1, &spec, me, &hotKeyHandler)
+        }
+        let id = EventHotKeyID(signature: OSType(0x4D42_4C54), id: 1)  // "MBLT"
+        let status = RegisterEventHotKey(keyCode, modifiers, id, GetApplicationEventTarget(), 0, &hotKeyRef)
+        if status != noErr {
+            hotKeyRef = nil
+            model.shortcutProblem = "Another app already uses " + hotkeyDisplay(model.settings.shortcut) + ". Choose a different shortcut."
+        }
+    }
+
+    private func togglePanel() {
+        if let panel = panel, panel.isVisible { hidePanel(returnFocus: true) } else { showPanel() }
+    }
+
+    private func watchDoubleTap(_ key: String) {
         keyMonitor = NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { [weak self] event in
             let held = event.modifierFlags.intersection([.command, .control, .option])
             let isKey = held.isEmpty && !event.isARepeat && event.charactersIgnoringModifiers == key
@@ -295,7 +356,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             return
         }
         lastShortcutTap = .distantPast
-        if let panel = panel, panel.isVisible { hidePanel(returnFocus: true) } else { showPanel() }
+        togglePanel()
     }
 
     // MARK: Menus
@@ -321,6 +382,45 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         editMenu.addItem(NSMenuItem(title: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a"))
         editItem.submenu = editMenu
         main.addItem(editItem)
+
+        let goItem = NSMenuItem()
+        let goMenu = NSMenu(title: "Go")
+        for (index, section) in Section.allCases.filter({ $0 != .settings }).enumerated() {
+            let item = actionItem(section.rawValue, #selector(goToSection(_:)))
+            item.keyEquivalent = String(index + 1)
+            item.representedObject = section.rawValue
+            goMenu.addItem(item)
+        }
+        let settingsItem = actionItem("Settings", #selector(goToSection(_:)))
+        settingsItem.keyEquivalent = ","
+        settingsItem.representedObject = Section.settings.rawValue
+        goMenu.addItem(settingsItem)
+        goMenu.addItem(NSMenuItem.separator())
+        let searchAll = actionItem("Search Everything", #selector(searchEverything))
+        searchAll.keyEquivalent = "k"
+        goMenu.addItem(searchAll)
+        let find = actionItem("Find", #selector(findInSection))
+        find.keyEquivalent = "f"
+        goMenu.addItem(find)
+        let rescan = actionItem("Scan Again", #selector(scanAgain))
+        rescan.keyEquivalent = "r"
+        goMenu.addItem(rescan)
+        goItem.submenu = goMenu
+        main.addItem(goItem)
+
+        let viewItem = NSMenuItem()
+        let viewMenu = NSMenu(title: "View")
+        let appearanceItem = NSMenuItem(title: "Appearance", action: nil, keyEquivalent: "")
+        let appearanceMenu = NSMenu(title: "Appearance")
+        for choice in Appearance.allCases {
+            let item = actionItem(choice.rawValue, #selector(chooseAppearance(_:)))
+            item.representedObject = choice.rawValue
+            appearanceMenu.addItem(item)
+        }
+        appearanceItem.submenu = appearanceMenu
+        viewMenu.addItem(appearanceItem)
+        viewItem.submenu = viewMenu
+        main.addItem(viewItem)
         NSApp.mainMenu = main
     }
 
@@ -331,6 +431,43 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     @objc private func openFromMenu() { showPanel() }
+
+    /// Menu shortcuts do nothing while a run or stop card waits for an answer.
+    private var overlayOpen: Bool { model.pending != nil || model.confirmation != nil }
+
+    @objc private func goToSection(_ sender: NSMenuItem) {
+        guard !overlayOpen, let name = sender.representedObject as? String, let section = Section(rawValue: name) else { return }
+        model.section = section
+    }
+
+    @objc private func searchEverything() {
+        guard !overlayOpen else { return }
+        model.section = .home
+        model.focusRequest += 1
+    }
+
+    @objc private func findInSection() {
+        guard !overlayOpen else { return }
+        if ![.home, .projects, .commands, .background].contains(model.section) { model.section = .home }
+        model.focusRequest += 1
+    }
+
+    @objc private func scanAgain() { model.onRefresh() }
+
+    @objc private func chooseAppearance(_ sender: NSMenuItem) {
+        guard let name = sender.representedObject as? String, let choice = Appearance(rawValue: name) else { return }
+        model.appearance = choice
+    }
+
+    func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        if item.action == #selector(chooseAppearance(_:)) {
+            item.state = (item.representedObject as? String) == model.appearance.rawValue ? .on : .off
+        }
+        if item.action == #selector(goToSection(_:)) {
+            item.state = (item.representedObject as? String) == model.section.rawValue ? .on : .off
+        }
+        return true
+    }
     @objc private func setupFromMenu() { showSetup() }
     @objc private func editCommands() { openInTextEditor(Paths.commands) }
     @objc private func editSettings() { openInTextEditor(Paths.settings) }

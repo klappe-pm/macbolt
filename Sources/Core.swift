@@ -39,7 +39,8 @@ struct Settings: Decodable {
     var boxDocuments: [String] = []
     /// Where a project keeps the saved output of commands that only print something.
     var reportsFolder: String = "docs/reports"
-    /// Typed anywhere, opens the launcher: one character twice in a row, such as "==". Empty turns it off.
+    /// Opens the launcher from any app: one character typed twice, such as "==", or a key
+    /// combination such as "option+space" or "cmd+shift+m". Empty turns it off.
     var shortcut: String = ""
     /// The agent CLIs a box can start in.
     var runtimes: [AgentRuntime] = Settings.defaultRuntimes
@@ -102,6 +103,110 @@ struct Settings: Decodable {
         object["shortcut"] = shortcut
         let options: JSONSerialization.WritingOptions = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
         return (try? JSONSerialization.data(withJSONObject: object, options: options)) ?? Data("{}".utf8)
+    }
+}
+
+// MARK: - Search
+
+/// How well a lowercased query matches a name: whole name, start of the name, start of a
+/// word, anywhere, then letters in order ("sf" finds "storefront"). Nil when it does not match.
+func matchScore(_ query: String, _ name: String) -> Int? {
+    let q = query.lowercased()
+    let n = name.lowercased()
+    if q.isEmpty { return nil }
+    if n == q { return 100 }
+    if n.hasPrefix(q) { return 80 }
+    let words = n.split(whereSeparator: { !$0.isLetter && !$0.isNumber })
+    if words.contains(where: { $0.hasPrefix(q) }) { return 60 }
+    if n.contains(q) { return 40 }
+    var rest = Substring(q)
+    for character in n where character == rest.first { rest = rest.dropFirst() }
+    return rest.isEmpty && q.count > 1 ? 10 : nil
+}
+
+// MARK: - Keyboard shortcut
+
+/// The shortcut from settings.json, parsed.
+enum Hotkey: Equatable {
+    /// The same character typed twice within 0.4 seconds. Needs the Accessibility permission.
+    case doubleTap(Character)
+    /// A key with modifiers, registered with the system. Needs no permission.
+    /// `modifiers` uses the Carbon flags: command 256, shift 512, option 2048, control 4096.
+    case combo(keyCode: UInt32, modifiers: UInt32)
+}
+
+enum HotkeyModifier {
+    static let command: UInt32 = 256
+    static let shift: UInt32 = 512
+    static let option: UInt32 = 2048
+    static let control: UInt32 = 4096
+    /// In the order macOS shows them, with their names in settings.json and their symbols.
+    static let all: [(flag: UInt32, name: String, symbol: String)] = [
+        (control, "ctrl", "⌃"), (option, "option", "⌥"), (shift, "shift", "⇧"), (command, "cmd", "⌘")
+    ]
+}
+
+/// Key names in settings.json and their virtual key codes, which follow the key's place on
+/// the keyboard rather than the letter printed on it (US layout).
+let hotkeyKeyCodes: [String: UInt32] = {
+    var keys: [String: UInt32] = [
+        "a": 0, "s": 1, "d": 2, "f": 3, "h": 4, "g": 5, "z": 6, "x": 7, "c": 8, "v": 9, "b": 11, "q": 12,
+        "w": 13, "e": 14, "r": 15, "y": 16, "t": 17, "1": 18, "2": 19, "3": 20, "4": 21, "6": 22, "5": 23,
+        "=": 24, "9": 25, "7": 26, "-": 27, "8": 28, "0": 29, "]": 30, "o": 31, "u": 32, "[": 33, "i": 34,
+        "p": 35, "return": 36, "l": 37, "j": 38, "'": 39, "k": 40, ";": 41, "\\": 42, ",": 43, "/": 44,
+        "n": 45, "m": 46, ".": 47, "tab": 48, "space": 49, "`": 50, "delete": 51, "escape": 53,
+        "left": 123, "right": 124, "down": 125, "up": 126
+    ]
+    let functionKeys: [UInt32] = [122, 120, 99, 118, 96, 97, 98, 100, 101, 109, 103, 111, 105, 107, 113, 106, 64, 79, 80, 90]
+    for (index, code) in functionKeys.enumerated() { keys["f\(index + 1)"] = code }
+    return keys
+}()
+
+/// Reads the shortcut setting. "==" is a double tap; "option+space" a combination. A
+/// combination needs Command, Option or Control, unless its key is a function key, so a
+/// plain letter can never be taken from every app.
+func parseHotkey(_ text: String) -> Hotkey? {
+    let trimmed = text.trimmingCharacters(in: .whitespaces)
+    let characters = Array(trimmed)
+    if characters.count == 2, characters[0] == characters[1], !characters[0].isWhitespace {
+        return .doubleTap(characters[0])
+    }
+    let parts = trimmed.lowercased().split(separator: "+", omittingEmptySubsequences: false).map { $0.trimmingCharacters(in: .whitespaces) }
+    guard parts.count >= 2, let keyName = parts.last, let code = hotkeyKeyCodes[keyName] else { return nil }
+    var modifiers: UInt32 = 0
+    for part in parts.dropLast() {
+        switch part {
+        case "cmd", "command", "⌘": modifiers |= HotkeyModifier.command
+        case "shift", "⇧": modifiers |= HotkeyModifier.shift
+        case "option", "opt", "alt", "⌥": modifiers |= HotkeyModifier.option
+        case "ctrl", "control", "⌃": modifiers |= HotkeyModifier.control
+        default: return nil
+        }
+    }
+    let strong = modifiers & (HotkeyModifier.command | HotkeyModifier.option | HotkeyModifier.control) != 0
+    guard strong || keyName.hasPrefix("f") && keyName.count > 1 else { return nil }
+    return .combo(keyCode: code, modifiers: modifiers)
+}
+
+/// The settings.json form of a combination, such as "option+space".
+func hotkeyString(keyCode: UInt32, modifiers: UInt32) -> String? {
+    guard let name = hotkeyKeyCodes.first(where: { $0.value == keyCode })?.key else { return nil }
+    let mods = HotkeyModifier.all.filter { modifiers & $0.flag != 0 }.map { $0.name }
+    let text = (mods + [name]).joined(separator: "+")
+    return parseHotkey(text) == nil ? nil : text
+}
+
+/// How the shortcut reads in the app: "⌥Space", "⌘⇧M", or "= =" for a double tap.
+func hotkeyDisplay(_ text: String) -> String {
+    switch parseHotkey(text) {
+    case .doubleTap(let character)?: return "\(character) \(character)"
+    case .combo(let code, let modifiers)?:
+        let name = hotkeyKeyCodes.first(where: { $0.value == code })?.key ?? "?"
+        let names: [String: String] = ["space": "Space", "return": "↩", "tab": "⇥", "delete": "⌫", "escape": "⎋",
+                                       "left": "←", "right": "→", "up": "↑", "down": "↓"]
+        let key = names[name] ?? name.uppercased()
+        return HotkeyModifier.all.filter { modifiers & $0.flag != 0 }.map { $0.symbol }.joined() + key
+    case nil: return text.isEmpty ? "Off" : text
     }
 }
 
