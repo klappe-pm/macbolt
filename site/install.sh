@@ -12,7 +12,7 @@ set -euo pipefail
 
 main() {
   local repo="https://github.com/klappe-pm/macbolt.git"
-  local ref="${MACBOLT_REF:-v1.0.0}"
+  local ref="${MACBOLT_REF:-v1.1.0}"
 
   if [ "$(uname -s)" != "Darwin" ]; then echo "MacBolt runs on macOS only." >&2; exit 1; fi
   if ! xcode-select -p >/dev/null 2>&1 || ! command -v swiftc >/dev/null 2>&1; then

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.0
 
 - Search everything from Home: projects, the chosen project's scripts, your commands and sections. The arrow keys choose and Return opens it.
 - Keyboard: ⌘1 to ⌘6 switch sections, ⌘, opens Settings, ⌘K searches everything, ⌘F finds in the section, ⌘R scans again. In Projects and Commands the arrow keys move through the list and Return opens or runs the highlighted item.
@@ -14,6 +14,7 @@
 - The sidebar picks the project commands run in. Lists with no projects offer Add Folder… there and then.
 - The header shows when MacBolt last scanned.
 - "List dot files" moved from AI Agents to Local Dev.
+- The web installer works with the bash that comes with macOS again.
 
 ## 1.0.0
 
