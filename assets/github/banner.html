@@ -1,0 +1,46 @@
+<!doctype html>
+<!-- Source of the README banner and the GitHub social preview. Rendered by scripts/make-banner.sh. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+@font-face { font-family: "Saira"; font-style: italic; font-weight: 700 900; src: url("../../site/assets/fonts/Saira-Italic.woff2") format("woff2"); }
+@font-face { font-family: "Atkinson Hyperlegible"; font-weight: 400; src: url("../../site/assets/fonts/AtkinsonHyperlegible-normal-400.woff2") format("woff2"); }
+@font-face { font-family: "Atkinson Hyperlegible"; font-weight: 700; src: url("../../site/assets/fonts/AtkinsonHyperlegible-normal-700.woff2") format("woff2"); }
+@font-face { font-family: "Martian Mono"; font-weight: 400 500; src: url("../../site/assets/fonts/MartianMono.woff2") format("woff2"); }
+:root { --ink: #15171c; --ink-soft: #4b505b; --paper: #fffdf7; --wash: #fff6d8; --bolt: #ffc51f; --bolt-deep: #e5a800; }
+html, body { margin: 0; }
+body { width: 1280px; height: 640px; overflow: hidden; position: relative; background: linear-gradient(180deg, var(--wash), var(--paper)); font-family: "Atkinson Hyperlegible", sans-serif; color: var(--ink); }
+body.wide { width: 1600px; height: 560px; }
+.speed i { position: absolute; height: 12px; border-radius: 12px; background: var(--bolt); transform: skewX(-24deg); }
+.speed i:nth-child(1) { top: 9%; left: 40%; width: 18%; opacity: .34; }
+.speed i:nth-child(2) { top: 20%; left: 63%; width: 9%; opacity: .22; }
+.speed i:nth-child(3) { top: 90%; left: 4%; width: 26%; opacity: .2; }
+.speed i:nth-child(4) { top: 81%; left: 33%; width: 12%; opacity: .3; }
+.speed i:nth-child(5) { top: 4%; left: 82%; width: 14%; opacity: .26; }
+.copy { position: absolute; left: 72px; top: 0; bottom: 0; width: 620px; display: flex; flex-direction: column; justify-content: center; }
+.brand { display: flex; align-items: center; gap: 16px; font: italic 900 46px/1 "Saira", sans-serif; letter-spacing: -.01em; margin-bottom: 34px; }
+.brand img { width: 74px; height: 74px; }
+h1 { margin: 0 0 22px; font: italic 900 64px/0.98 "Saira", sans-serif; letter-spacing: -.015em; }
+h1 span { background: linear-gradient(transparent 62%, var(--bolt) 62%, var(--bolt) 92%, transparent 92%); }
+p { margin: 0 0 28px; font-size: 22px; line-height: 1.5; color: var(--ink-soft); max-width: 540px; }
+.cmd { white-space: nowrap; display: inline-block; align-self: flex-start; font: 500 17px "Martian Mono", monospace; padding: 14px 20px; background: #fff; border: 2px solid var(--ink); border-radius: 12px; box-shadow: 6px 6px 0 var(--bolt); }
+.cmd { font-size: 17px; }
+.shot { position: absolute; left: 700px; top: 92px; width: 700px; border-radius: 14px; box-shadow: 0 30px 70px rgba(21,23,28,.22), 0 0 0 1px rgba(21,23,28,.08); transform: perspective(1600px) rotateY(-9deg) rotateX(2deg); }
+.wide .copy { left: 96px; width: 700px; }
+.wide h1 { font-size: 70px; }
+.wide .shot { left: 860px; top: 70px; width: 760px; }
+</style>
+</head>
+<body>
+<div class="speed"><i></i><i></i><i></i><i></i><i></i></div>
+<div class="copy">
+  <div class="brand"><img src="../../site/assets/icon.png" alt="">MacBolt</div>
+  <h1>Everything you build with, <span>one click</span> from the Dock.</h1>
+  <p>Projects, scripts, dev servers, containers, coding agents, background jobs and workspaces, in one Mac app.</p>
+  <div class="cmd">curl -fsSL https://macbolt.dev/install.sh | bash</div>
+</div>
+<img class="shot" src="../../site/assets/screens/home-light.png" alt="">
+<script>if (location.hash === "#wide") document.body.classList.add("wide");</script>
+</body>
+</html>

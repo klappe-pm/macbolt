@@ -1,26 +1,18 @@
-<p align="center">
-  <img src="site/assets/icon.png" width="128" alt="MacBolt icon: a steel bolt on a yellow tile">
-</p>
-
-<h1 align="center">MacBolt</h1>
+<a href="https://macbolt.dev"><img src="assets/github/banner.png" alt="MacBolt: everything you build with, one click from the Dock. Projects, scripts, dev servers, containers, coding agents, background jobs and workspaces, in one Mac app."></a>
 
 <p align="center">
-  <strong>Everything you build with, one click from the Dock.</strong><br>
-  Projects, scripts, dev servers, containers, coding agents, background jobs and workspaces, in one Mac app.
-</p>
-
-<p align="center">
-  <a href="https://macbolt.dev">Website</a> ·
-  <a href="#install">Install</a> ·
-  <a href="#a-worked-example">Worked Example</a> ·
-  <a href="#uninstall">Uninstall</a>
+  <a href="https://macbolt.dev"><strong>Website</strong></a> ·
+  <a href="#install"><strong>Install</strong></a> ·
+  <a href="#a-worked-example"><strong>Worked Example</strong></a> ·
+  <a href="#use-cases"><strong>Use Cases</strong></a> ·
+  <a href="#uninstall"><strong>Uninstall</strong></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/klappe-pm/macbolt/actions/workflows/test.yml"><img src="https://github.com/klappe-pm/macbolt/actions/workflows/test.yml/badge.svg" alt="Test status"></a>
-  <img src="https://img.shields.io/badge/macOS-26-lightgrey" alt="macOS 26">
-  <img src="https://img.shields.io/badge/dependencies-none-blue" alt="No dependencies">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
+  <a href="https://github.com/klappe-pm/macbolt/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/klappe-pm/macbolt/test.yml?branch=main&style=for-the-badge&label=tests&labelColor=15171c&color=ffc51f" alt="Test status"></a>
+  <img src="https://img.shields.io/badge/macOS-26-ffc51f?style=for-the-badge&labelColor=15171c" alt="macOS 26">
+  <img src="https://img.shields.io/badge/dependencies-none-ffc51f?style=for-the-badge&labelColor=15171c" alt="No dependencies">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-ffc51f?style=for-the-badge&labelColor=15171c" alt="MIT license"></a>
 </p>
 
 <p align="center">
@@ -37,19 +29,19 @@ It is written for people who are new to this or somewhere in the middle: you do 
 
 ## Contents
 
-- [What it does](#what-it-does)
+- [What It Does](#what-it-does)
 - [Requirements](#requirements)
 - [Install](#install)
 - [Setup](#setup)
-- [A worked example](#a-worked-example)
-- [Use cases](#use-cases)
+- [A Worked Example](#a-worked-example)
+- [Use Cases](#use-cases)
 - [Configuration](#configuration)
-- [Security and privacy](#security-and-privacy)
+- [Security and Privacy](#security-and-privacy)
 - [Troubleshooting](#troubleshooting)
 - [Uninstall](#uninstall)
 - [Development](#development)
 
-## What it does
+## What It Does
 
 | Section | What you get |
 |---|---|
@@ -116,7 +108,7 @@ The first time MacBolt opens, a short setup asks four things:
 
 Run it again any time from Settings or the Dock icon's right-click menu.
 
-## A worked example
+## A Worked Example
 
 Say you are building a shop front with Next.js and Postgres, and you use Claude Code. Its folder is `~/Code/storefront` and it has these scripts in `package.json`: `dev`, `build`, `lint`, `test`, plus a `compose.yaml` for the database.
 
@@ -146,7 +138,7 @@ Tomorrow, Open Workspace switches to Desktop 2 and opens the editor, the dev ser
 
 **6. Wrap up.** In Running, the stop button ends the dev server after asking. MacBolt sends the normal quit signal, the same as Control-C.
 
-## Use cases
+## Use Cases
 
 - **Ten side projects, one memory.** Each project lists its own scripts, so you never need to reopen `package.json` to remember whether it was `dev` or `start`.
 - **What is on port 3000?** Running names the program, the project it came from and its folder, and stops it for you.
@@ -200,7 +192,7 @@ Your command library: groups, each with commands.
 
 Written by the Workspaces section. Each project's path maps to its Desktop (`0` the current one, `-1` a new one, `1` to `16`) and what opens. Pages must be `http` or `https` addresses.
 
-## Security and privacy
+## Security and Privacy
 
 MacBolt runs entirely on your Mac and makes no network requests. It collects nothing. See [SECURITY.md](SECURITY.md) for the full list and the [Privacy Policy](https://macbolt.dev/privacy) for the details; in short:
 

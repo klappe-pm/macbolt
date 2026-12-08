@@ -22,8 +22,9 @@ enum Snapshots {
         settings.repoRoots = ["~/Code"]
         settings.shortcut = "=="
         model.settings = settings
-        model.terminals = installedTerminals()
-        model.editors = installedEditors()
+        model.terminals = [AppChoice(name: "Ghostty", bundleID: "com.mitchellh.ghostty", url: URL(fileURLWithPath: "/Applications/Ghostty.app"))]
+        // Fixed, so screenshots never show what is installed on the Mac that renders them.
+        model.editors = [AppChoice(name: "Visual Studio Code", bundleID: "com.microsoft.VSCode", url: URL(fileURLWithPath: "/Applications/Visual Studio Code.app"))]
         model.availableAgents = Settings.defaultRuntimes
         if let bundled = Bundle.main.url(forResource: "commands", withExtension: "json"),
            let data = try? Data(contentsOf: bundled),

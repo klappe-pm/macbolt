@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-let windowSize = NSSize(width: 1100, height: 720)
+let windowSize = NSSize(width: 1180, height: 760)
 
 // MARK: - Frame
 
@@ -252,7 +252,7 @@ struct HomeView: View {
                 if !model.recentCommands.isEmpty {
                     VStack(alignment: .leading, spacing: 8) {
                         GroupTitle(title: "Run again", detail: model.selectedRepo.map { "in " + $0.name } ?? "")
-                        HStack(spacing: 8) {
+                        FlowRow(spacing: 8) {
                             ForEach(model.recentCommands.prefix(4)) { item in
                                 ActionButton(title: item.title, symbol: item.symbol) { model.activate(item) }
                             }
@@ -369,10 +369,13 @@ struct ProjectsView: View {
                     .padding(.bottom, 10)
                 }
             }
-            .frame(width: 300)
+            .frame(width: 280)
+            .layoutPriority(1)
             Divider()
             if let repo = model.selectedRepo {
                 ProjectDetail(model: model, repo: repo)
+                    .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                    .clipped()
             } else {
                 EmptyState(symbol: "folder", title: model.repos.isEmpty ? "No projects found" : "Choose a project",
                            message: model.repos.isEmpty ? "Add the folder where you keep your code in Settings." : "Pick one on the left to see what it can run.",
@@ -423,20 +426,21 @@ struct ProjectDetail: View {
                 HStack(alignment: .top, spacing: 14) {
                     SymbolTile(symbol: "folder.fill", size: 48, active: model.isActive(repo))
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(repo.name).font(.title.weight(.bold))
+                        Text(repo.name).font(.title.weight(.bold)).lineLimit(1).truncationMode(.middle)
                         HStack(spacing: 10) {
                             if !repo.branch.isEmpty { Label(repo.branch, systemImage: "arrow.triangle.branch") }
                             if repo.lastActive != .distantPast { Label(ago(repo.lastActive), systemImage: "clock") }
                         }
                         .font(.callout).foregroundStyle(.secondary)
                         Text(tildePath(repo.path)).font(.system(.caption, design: .monospaced)).foregroundStyle(.tertiary)
+                            .lineLimit(1).truncationMode(.middle)
                             .textSelection(.enabled)
                     }
                     Spacer()
                 }
 
                 // Open it
-                HStack(spacing: 8) {
+                FlowRow(spacing: 8) {
                     ActionButton(title: "Open Workspace", symbol: "rectangle.3.group.fill", prominent: true,
                                  help: "Opens on " + model.plan(for: repo).desktopTitle) { model.openWorkspace(repo) }
                     ActionButton(title: model.terminalName, symbol: "terminal") { model.openTerminal(directory: repo.path, command: nil) }
@@ -498,7 +502,7 @@ struct ProjectDetail: View {
                                         Image(systemName: script.isDevServer ? "play.circle.fill" : (sourceSymbols[script.source] ?? "terminal"))
                                             .foregroundColor(script.isDevServer ? .green : .accentColor)
                                             .frame(width: 18)
-                                        Text(script.name).font(.callout.weight(.semibold))
+                                        Text(script.name).font(.callout.weight(.semibold)).lineLimit(1).layoutPriority(1)
                                         if script.isDevServer { Badge(text: "dev server", color: .green) }
                                         Text(script.command).font(.system(.caption, design: .monospaced)).foregroundStyle(.secondary).lineLimit(1)
                                             .help(script.command)
@@ -514,7 +518,7 @@ struct ProjectDetail: View {
                 // Git
                 VStack(alignment: .leading, spacing: 8) {
                     GroupTitle(title: "Git", detail: "from your command library")
-                    HStack(spacing: 8) {
+                    FlowRow(spacing: 8) {
                         ForEach(quickGit, id: \.id) { item in
                             ActionButton(title: shortTitle(item), symbol: item.symbol) { model.activate(item) }
                         }
