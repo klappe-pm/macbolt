@@ -1,5 +1,7 @@
 # Changelog
 
+All notable changes to this project are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
 ## 1.1.0
 
 - Search everything from Home: projects, the chosen project's scripts, your commands and sections. The arrow keys choose and Return opens it.
