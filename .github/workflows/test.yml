@@ -12,7 +12,16 @@ jobs:
   test:
     runs-on: macos-26
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-        with:
-          persist-credentials: false
+      # The repository uses SHA-256 object names, which actions/checkout cannot fetch yet,
+      # so check out the commit with plain git. The repository is public: no token is used.
+      - name: Check out
+        env:
+          REPO: ${{ github.server_url }}/${{ github.repository }}.git
+          REF: ${{ github.ref }}
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "$REPO"
+          git fetch -q --depth 1 origin "$REF"
+          git checkout -q FETCH_HEAD
+          git log -1 --format='Testing %H'
       - run: ./tests/run.sh
