@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/klappe-pm/macbolt/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/klappe-pm/macbolt/test.yml?branch=main&style=for-the-badge&label=tests&labelColor=15171c&color=ffc51f" alt="Test status"></a>
+  <a href="https://github.com/klappe-pm/macbolt/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/klappe-pm/macbolt/test.yml?branch=main&style=for-the-badge&label=tests&labelColor=15171c" alt="Test status"></a>
   <img src="https://img.shields.io/badge/macOS-26-ffc51f?style=for-the-badge&labelColor=15171c" alt="macOS 26">
   <img src="https://img.shields.io/badge/dependencies-none-ffc51f?style=for-the-badge&labelColor=15171c" alt="No dependencies">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-ffc51f?style=for-the-badge&labelColor=15171c" alt="MIT license"></a>
