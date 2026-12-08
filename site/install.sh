@@ -21,7 +21,7 @@ main() {
     exit 1
   fi
 
-  local work
+  # Global, not local: the EXIT trap runs after main returns.
   work="$(mktemp -d -t macbolt-install)"
   trap 'rm -rf "$work"' EXIT
   echo "Downloading MacBolt ${ref}..."
