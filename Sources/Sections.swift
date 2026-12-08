@@ -463,13 +463,13 @@ struct SettingsView: View {
                             Picker("", selection: $model.terminalID) {
                                 Text("Default for .command files").tag("")
                                 ForEach(model.terminals) { Text($0.name).tag($0.bundleID) }
-                            }.labelsHidden().frame(width: 260)
+                            }.labelsHidden().fixedSize().frame(width: 300, alignment: .leading)
                         }
                         row("Editor") {
                             Picker("", selection: $model.editorID) {
                                 Text(model.editors.first.map { "First found (\($0.name))" } ?? "Finder").tag("")
                                 ForEach(model.editors) { Text($0.name).tag($0.bundleID) }
-                            }.labelsHidden().frame(width: 260)
+                            }.labelsHidden().fixedSize().frame(width: 300, alignment: .leading)
                         }
                         row("Agents found") {
                             Text(model.availableAgents.isEmpty ? "None. Add yours under runtimes in settings.json."

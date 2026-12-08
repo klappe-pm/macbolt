@@ -214,7 +214,7 @@ struct SetupView: View {
                     Picker("", selection: $setup.terminalID) {
                         Text("Default for .command files").tag("")
                         ForEach(setup.terminals) { Text($0.name).tag($0.bundleID) }
-                    }.labelsHidden().frame(width: 280)
+                    }.labelsHidden().fixedSize().frame(width: 300, alignment: .leading)
                     Spacer()
                 }
                 HStack {
@@ -222,7 +222,7 @@ struct SetupView: View {
                     Picker("", selection: $setup.editorID) {
                         Text(setup.editors.first.map { "First found (\($0.name))" } ?? "Finder").tag("")
                         ForEach(setup.editors) { Text($0.name).tag($0.bundleID) }
-                    }.labelsHidden().frame(width: 280)
+                    }.labelsHidden().fixedSize().frame(width: 300, alignment: .leading)
                     Spacer()
                 }
                 HStack(alignment: .top) {
