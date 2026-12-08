@@ -3,7 +3,6 @@
 <p align="center">
   <a href="https://macbolt.dev"><strong>Website</strong></a> ·
   <a href="#install"><strong>Install</strong></a> ·
-  <a href="#a-worked-example"><strong>Worked Example</strong></a> ·
   <a href="#use-cases"><strong>Use Cases</strong></a> ·
   <a href="#uninstall"><strong>Uninstall</strong></a>
 </p>
