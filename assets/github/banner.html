@@ -41,6 +41,9 @@ p { margin: 0 0 28px; font-size: 22px; line-height: 1.5; color: var(--ink-soft);
   <div class="cmd">curl -fsSL https://macbolt.dev/install.sh | bash</div>
 </div>
 <img class="shot" src="../../site/assets/screens/home-light.png" alt="">
-<script>if (location.hash === "#wide") document.body.classList.add("wide");</script>
+<script>
+if (location.hash.includes("wide")) document.body.classList.add("wide");
+if (location.hash.includes("2x")) document.documentElement.style.zoom = "2";
+</script>
 </body>
 </html>

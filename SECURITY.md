@@ -1,5 +1,7 @@
 # Security
 
+This policy is also published at [macbolt.dev/security](https://macbolt.dev/security).
+
 ## Reporting a problem
 
 Please report a suspected vulnerability privately: open this repository's **Security** tab and choose **Report a vulnerability**. Do not open a public issue for it. Include your macOS version, the steps that show the problem and, if it involves your configuration, the relevant part with anything private removed.

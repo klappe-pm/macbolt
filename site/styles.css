@@ -45,6 +45,10 @@ h3 { font-size: 1.28rem; font-weight: 700; line-height: 1.2; margin-bottom: 0.4r
 .button { display: inline-block; padding: 0.72rem 1.3rem; border-radius: 10px; background: var(--bolt); color: var(--ink); font: 700 1rem var(--body); text-decoration: none; box-shadow: 0 1px 0 var(--bolt-deep), 0 6px 16px -8px rgba(229, 168, 0, 0.8); transition: transform 0.12s ease, background 0.12s ease; }
 .button:hover { background: #ffd34d; transform: translateY(-1px); }
 .button.small { margin-left: 0.6rem; padding: 0.48rem 0.95rem; font-size: 0.93rem; }
+button.button { border: 0; cursor: pointer; }
+.install-cta { white-space: nowrap; }
+.install-cta .short { display: none; }
+.install-cta.done { background: #1f8f4e; color: #fff; box-shadow: none; }
 .button.ghost { background: transparent; box-shadow: inset 0 0 0 2px var(--ink); }
 .button.ghost:hover { background: rgba(21, 23, 28, 0.05); }
 .button.dark { background: var(--ink); color: #fff; box-shadow: none; }
@@ -158,6 +162,8 @@ h3 { font-size: 1.28rem; font-weight: 700; line-height: 1.2; margin-bottom: 0.4r
   .hero-shot { transform: none; }
   .features, .uses { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .toplink { display: none; }
+  .install-cta .label { display: none; }
+  .install-cta .short { display: inline; }
   .split.reverse > figure { order: 2; }
   .footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .footer-brand { grid-column: 1 / -1; }

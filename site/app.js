@@ -1,17 +1,18 @@
-// Copy buttons for the install and uninstall commands. Nothing else runs on this page.
-document.querySelectorAll("[data-copy]").forEach((button) => {
+// Copy buttons for the install and uninstall commands. Nothing else runs on this site.
+document.querySelectorAll("[data-copy], [data-copy-text]").forEach((button) => {
+  const original = button.innerHTML;
   button.addEventListener("click", async () => {
-    const text = document.getElementById(button.dataset.copy).textContent;
+    const text = button.dataset.copyText ?? document.getElementById(button.dataset.copy).textContent;
     try {
       await navigator.clipboard.writeText(text);
-      button.textContent = "Copied";
+      button.textContent = button.dataset.copyText ? "Copied, Paste in Terminal" : "Copied";
       button.classList.add("done");
     } catch {
-      button.textContent = "Select and copy";
+      button.textContent = "Select and Copy";
     }
     setTimeout(() => {
-      button.textContent = "Copy";
+      button.innerHTML = original;
       button.classList.remove("done");
-    }, 1800);
+    }, 2200);
   });
 });

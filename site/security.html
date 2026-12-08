@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Security · MacBolt</title>
+<meta name="description" content="How MacBolt protects your Mac, how it is tested, and how to report a vulnerability privately.">
+<link rel="canonical" href="https://macbolt.dev/security">
+<link rel="icon" type="image/svg+xml" href="/assets/icon.svg">
+<link rel="apple-touch-icon" href="/assets/touch-icon.png">
+<link rel="stylesheet" href="/fonts.css">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+
+<nav class="topbar" aria-label="Site">
+  <div class="wrap">
+    <a class="brand" href="/#top"><img src="/assets/icon.svg" alt="" width="36" height="36">MacBolt</a>
+    <a class="toplink" href="/#what">What It Does</a>
+    <a class="toplink" href="/#uses">Use Cases</a>
+    <a class="toplink" href="https://github.com/klappe-pm/macbolt">GitHub</a>
+    <button class="button small install-cta" type="button" data-copy-text="curl -fsSL https://macbolt.dev/install.sh | bash" title="curl -fsSL https://macbolt.dev/install.sh | bash"><span class="label">Copy Install Command</span><span class="short">Install</span></button>
+  </div>
+</nav>
+
+<main class="doc">
+  <div class="wrap">
+    <p class="kicker">Security</p>
+    <h1>Built to run as you, carefully.</h1>
+    <p class="updated">Effective December 8, 2026</p>
+    <p class="summary">MacBolt runs on your Mac with your permissions, needs no administrator password and makes no network requests. Every command it runs opens in a terminal you can see. Found a problem? Report it privately and we will fix it.</p>
+
+    <h2>Report a vulnerability</h2>
+    <p>Please report suspected vulnerabilities privately, not in a public issue:</p>
+    <ul>
+      <li>On GitHub, open the repository's <a href="https://github.com/klappe-pm/macbolt/security/advisories/new">Security tab and choose Report a Vulnerability</a>. This is the fastest way.</li>
+      <li>Or email <a href="mailto:hello@macbolt.dev?subject=Security%20report">hello@macbolt.dev</a> with “Security report” in the subject.</li>
+    </ul>
+    <p>Include your macOS version, the steps that show the problem and, if it involves your configuration, the relevant part with anything private removed. We aim to reply within three working days and to fix confirmed problems before they are disclosed. Only the latest release is supported.</p>
+    <p>Good-faith research that follows this policy, avoids harm to other people's data and systems, and gives us reasonable time to fix the problem is welcome. We will not pursue legal action over it; see <a href="/legal">Legal</a>.</p>
+
+    <h2>What MacBolt is trusted to do</h2>
+    <p>MacBolt reads your git folders, the list of running processes and macOS's list of background jobs, and it opens apps and terminals when you ask. It needs no administrator rights and collects nothing.</p>
+    <p>Your files in <code>~/Library/Application Support/MacBolt</code> are the trust boundary. Anyone who can edit <code>commands.json</code> or <code>settings.json</code> can decide what a click runs, so MacBolt keeps that folder and its files readable only by you and corrects their permissions at every launch.</p>
+
+    <h2>Protections</h2>
+    <ul>
+      <li><strong>Commands run where you can see them.</strong> Every command opens in a terminal window with the command printed first. Nothing is run silently.</li>
+      <li><strong>Blanks cannot become commands.</strong> A value typed into a <code>&lt;placeholder&gt;</code> is quoted for the spot it sits in: bare, inside double quotes or inside single quotes, so the shell sees one literal value and <code>$(...)</code>, backticks, <code>;</code>, globs and newlines stay text. A command with blanks that also uses <code>$(...)</code>, backticks, <code>$'...'</code>, a here-document or a comment is refused, because quoting cannot be guaranteed there. The tests run hostile values through zsh to prove it.</li>
+      <li><strong>Risky commands ask first.</strong> Commands marked ⚠︎ show the exact command and need Run Anyway.</li>
+      <li><strong>Run scripts are private and delete themselves.</strong> Each is written with a random name and owner-only permissions in an owner-only folder, and removes itself as soon as it starts. The folder is also cleared at every launch.</li>
+      <li><strong>Stopping asks first.</strong> Stopping a server, container or job needs a confirmation. A server is stopped with SIGTERM, only among your own processes, and only after MacBolt checks that the same process still holds the port.</li>
+      <li><strong>System jobs are read-only.</strong> MacBolt starts and stops only your own launch agents, through <code>launchctl</code> in your user session. Jobs for all users and system daemons are shown, never changed.</li>
+      <li><strong>Only web pages open.</strong> Workspace pages must be <code>http</code> or <code>https</code> addresses; others are dropped when the file is read. Remote addresses that carry a user name or password are ignored, so a token in a git remote is never shown.</li>
+      <li><strong>The shortcut keeps nothing.</strong> With the shortcut on, MacBolt compares each key typed in other apps with the shortcut character and drops it. It never stores, logs or sends keys.</li>
+      <li><strong>Network exposure is flagged.</strong> A dev server listening on every interface is marked as open to your network.</li>
+      <li><strong>The installer replaces only MacBolt.</strong> It will not overwrite an app named MacBolt with another bundle identifier. The uninstaller removes only apps carrying MacBolt's bundle identifier, and only Dock tiles with that identifier or at MacBolt's exact install path.</li>
+      <li><strong>Reports stay in the project.</strong> A report is saved only when its folder resolves inside the project and the report file is not a link, so a cloned repository cannot redirect the output into another file.</li>
+      <li><strong>Scans run nothing and read little.</strong> Scanning reads git's own files directly and starts no git process. It skips links, hidden folders, and anything that is not a regular file or is larger than a megabyte.</li>
+      <li><strong>Tools run directly.</strong> System tools (<code>lsof</code>, <code>launchctl</code>, <code>ps</code>, <code>docker</code>) are started with argument lists, never through a shell. The one exception is a fixed AppleScript line that opens Mission Control to add a Desktop; it contains no outside values.</li>
+    </ul>
+
+    <h2>Limits worth knowing</h2>
+    <ul>
+      <li>MacBolt is built and signed ad hoc on your Mac. It is not notarized and is not meant to be copied to another Mac.</li>
+      <li>Accessibility, if you grant it, lets MacBolt press keys for you (the Desktop shortcuts) and see keys typed in other apps (the <code>==</code> shortcut). Leave it off if you use neither.</li>
+      <li>Agents in your <code>runtimes</code> start with the command you give. Adding an approve-without-asking flag is your choice.</li>
+      <li>Reports saved by read-only commands contain whatever the command printed. Check them before committing.</li>
+      <li>Project scripts (package.json, Makefile, Procfile and the like) run exactly as written in the project. Running a script from a repository is trusting that repository, as it would be in a terminal.</li>
+      <li>The web installer builds a tagged release from GitHub. If you would rather not pipe a script into a shell, clone the repository and run <code>./scripts/install.sh</code>.</li>
+    </ul>
+
+    <h2>How it is tested</h2>
+    <ul>
+      <li>Over 170 automated tests run on every change, on macOS 26, in <a href="https://github.com/klappe-pm/macbolt/actions">GitHub Actions</a>. They include hostile input run through a real shell, links planted by a malicious repository, and install and uninstall in a throwaway folder.</li>
+      <li>Every shell script passes ShellCheck, and every file is scanned for personal paths, keys and tokens before release.</li>
+      <li>Before launch the code had an independent security review; each finding was fixed and given a test.</li>
+    </ul>
+
+    <h2>This website</h2>
+    <p>macbolt.dev is static. It sends a strict Content Security Policy that allows only its own scripts, styles, fonts and images, refuses to be framed, and uses HTTPS everywhere. It sets no cookies and loads nothing from other companies. The install and uninstall scripts are served as plain text so you can read them first: <a href="/install.sh">install.sh</a>, <a href="/uninstall.sh">uninstall.sh</a>.</p>
+
+    <h2>Source</h2>
+    <p>Everything here can be checked in the source. The same policy is kept in the repository as <a href="https://github.com/klappe-pm/macbolt/blob/main/SECURITY.md">SECURITY.md</a>.</p>
+  </div>
+</main>
+
+<footer class="footer">
+  <div class="wrap footer-grid">
+    <div class="footer-brand">
+      <a class="brand" href="/#top"><img src="/assets/icon.svg" alt="" width="30" height="30">MacBolt</a>
+      <p>Everything you build with, one click from the Dock. Free, open source and MIT licensed.</p>
+    </div>
+    <nav class="footer-col" aria-label="Product">
+      <h2>Product</h2>
+      <a href="/#what">What It Does</a>
+      <a href="/#example">Worked Example</a>
+      <a href="/#uses">Use Cases</a>
+      <a href="/#install">Install</a>
+      <a href="/#uninstall">Uninstall</a>
+    </nav>
+    <nav class="footer-col" aria-label="Project">
+      <h2>Project</h2>
+      <a href="https://github.com/klappe-pm/macbolt">Source Code</a>
+      <a href="https://github.com/klappe-pm/macbolt/issues">Report an Issue</a>
+      <a href="https://github.com/klappe-pm/macbolt/blob/main/CHANGELOG.md">Changelog</a>
+      <a href="mailto:hello@macbolt.dev">Say Hello</a>
+    </nav>
+    <nav class="footer-col" aria-label="Policies">
+      <h2>Policies</h2>
+      <a href="/security">Security</a>
+      <a href="/privacy">Privacy Policy</a>
+      <a href="/terms">Terms of Use</a>
+      <a href="/legal">Legal</a>
+    </nav>
+  </div>
+  <div class="wrap footer-base">
+    <span>© 2026 <a href="https://lappe.ai">lappe.ai</a>. MacBolt is MIT licensed.</span>
+    <span>macOS is a trademark of Apple Inc. MacBolt is not affiliated with Apple.</span>
+  </div>
+</footer>
+
+<script src="/app.js"></script>
+</body>
+</html>

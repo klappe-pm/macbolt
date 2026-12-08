@@ -23,7 +23,7 @@
     <key>LSApplicationCategoryType</key>
     <string>public.app-category.developer-tools</string>
     <key>NSHumanReadableCopyright</key>
-    <string>MIT License</string>
+    <string>© 2026 lappe.ai. MIT License.</string>
     <key>NSAppleEventsUsageDescription</key>
     <string>MacBolt lists and arranges your Terminal windows, and switches Desktops when it opens a workspace.</string>
     <key>NSHighResolutionCapable</key>

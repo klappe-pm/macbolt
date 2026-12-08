@@ -234,4 +234,4 @@ The source is plain Swift and SwiftUI with no packages: `Core.swift` and `Discov
 
 ## License and Contact
 
-[MIT](LICENSE). Read the [Privacy Policy](https://macbolt.dev/privacy) and [Terms and Legal](https://macbolt.dev/legal). Say hello at hello@macbolt.dev.
+[MIT](LICENSE). Made by [lappe.ai](https://lappe.ai). Read the [Security](https://macbolt.dev/security), [Privacy Policy](https://macbolt.dev/privacy), [Terms of Use](https://macbolt.dev/terms) and [Legal](https://macbolt.dev/legal) pages. Say hello at hello@macbolt.dev.
