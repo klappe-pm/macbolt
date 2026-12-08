@@ -100,7 +100,7 @@ The first time MacBolt opens, a short setup asks four things:
 
 1. **Folders.** MacBolt suggests the code folders it finds in your home folder, with how many projects each holds. Tick the ones you use or add your own.
 2. **Apps.** Your terminal and editor, and the coding agents it found.
-3. **Shortcut.** Whether `==` should open MacBolt. This, and choosing a Desktop for a workspace, use the Accessibility permission. Both are optional.
+3. **Shortcut.** Whether `==` should open MacBolt. This, and choosing a Desktop for a workspace, use the Accessibility permission. Both are optional. In Settings you can record a different shortcut, such as ⌥Space, which needs no permission.
 4. **Dock.** One click keeps MacBolt in the Dock.
 
 <p align="center">
@@ -211,7 +211,8 @@ MacBolt runs entirely on your Mac and makes no network requests. It collects not
 |---|---|
 | A project is missing | Add its parent folder in Settings, or raise `scanDepth`. Hidden folders and `node_modules` are skipped. |
 | Open Workspace stays on the current Desktop | Workspaces lists what is missing: the Accessibility permission, more Desktops, or the "Switch to Desktop" shortcuts in System Settings > Keyboard > Keyboard Shortcuts > Mission Control. |
-| `==` does nothing | Turn on Accessibility for MacBolt in System Settings > Privacy & Security. macOS asks again after each rebuild. |
+| `==` does nothing | Turn on Accessibility for MacBolt in System Settings > Privacy & Security. macOS asks again after each rebuild. Or record a key combination in Settings instead; it needs no permission. |
+| A key combination does nothing | Another app already uses it; Settings says so under the shortcut. Record a different one. |
 | A dev server is not listed | MacBolt lists programs started from inside a project folder. One started from your home folder is not tied to a project. |
 | MacBolt asks to control Terminal | That is how it lists and arranges Terminal windows in Running. Decline and the rest still works. |
 
